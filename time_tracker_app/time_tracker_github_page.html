@@ -120,6 +120,42 @@
       URL.revokeObjectURL(url);
     };
 
+    // קובץ הדיווחים שיושב בגיט, באותה תיקייה של דף ה-HTML (GitHub Pages)
+    const REMOTE_URL = "reports.json";
+
+    // מיזוג קובץ מרוחק (גיט / גיבוי) לתוך הנתונים המקומיים. אף דיווח מקומי לא נמחק אלא אם נרשם ב-_deleted.
+    // לדיווח עם אותו id נשמרת הגרסה עם updatedAt מאוחר יותר (שוויון: המקומית).
+    const mergeRemote = (local, remote, localDeleted) => {
+      const remoteDeleted = Array.isArray(remote._deleted) ? remote._deleted : [];
+      const delIds = Array.from(new Set([...(localDeleted || []), ...remoteDeleted]));
+      const delSet = new Set(delIds);
+      const merged = {};
+      let added = 0, updated = 0, removed = 0;
+      const byTime = (a, b) => toMin(a.start) - toMin(b.start);
+
+      Object.keys(local).forEach(date => {
+        const kept = (local[date] || []).filter(e => {
+          if (delSet.has(e.id)) { removed++; return false; }
+          return true;
+        });
+        if (kept.length) merged[date] = kept;
+      });
+
+      Object.keys(remote).forEach(date => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Array.isArray(remote[date])) return;
+        let list = [...(merged[date] || [])];
+        remote[date].forEach(e => {
+          if (!e || !e.start || !e.end || !e.code || delSet.has(e.id)) return;
+          const idx = list.findIndex(x => x.id === e.id);
+          if (idx === -1) { list.push(e); added++; }
+          else if ((e.updatedAt || 0) > (list[idx].updatedAt || 0)) { list[idx] = e; updated++; }
+        });
+        if (list.length) merged[date] = list.sort(byTime);
+      });
+
+      return { merged, delIds, added, updated, removed };
+    };
+
     // שדה שעה בפורמט 24 שעות עם הקלדה חופשית: "0830", "830", "8:30" ו-"08:30" כולם תקינים
     const parseTime24 = (raw) => {
       const digits = String(raw).replace(/\D/g, "");
@@ -180,13 +216,22 @@
       const [settings, setSettings] = useState(DEFAULT_SETTINGS);
       const [calMonth, setCalMonth] = useState(todayStr().slice(0, 7)); // "YYYY-MM"
       const [showSettings, setShowSettings] = useState(false);
+      const [deleted, setDeleted] = useState([]);
+      const [sync, setSync] = useState({ state: "idle", msg: "" });
+      const [banner, setBanner] = useState("");
 
       useEffect(() => {
         const r = store.get("time_entries");
-        if (r) setEntries(parseEntries(r));
+        const localEntries = r ? parseEntries(r) : {};
+        if (r) setEntries(localEntries);
+        let localDeleted = [];
+        try { localDeleted = JSON.parse(store.get("time_deleted") || "[]"); } catch (e) {}
+        if (!Array.isArray(localDeleted)) localDeleted = [];
+        setDeleted(localDeleted);
         const s = store.get("time_settings");
         if (s) { try { setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(s) }); } catch (e) {} }
         setLoaded(true);
+        syncRemote(localEntries, localDeleted);
       }, []);
 
       const saveSettings = (patch) => {
@@ -211,6 +256,43 @@
       const save = (newEntries) => {
         setEntries(newEntries);
         store.set("time_entries", JSON.stringify(newEntries));
+      };
+
+      const saveDeleted = (ids) => {
+        setDeleted(ids);
+        store.set("time_deleted", JSON.stringify(ids));
+      };
+
+      // טעינה אוטומטית של reports.json מהגיט ומיזוג עם הנתונים המקומיים
+      const syncRemote = async (localEntries, localDeleted) => {
+        setSync({ state: "loading", msg: "מסנכרן מהגיט..." });
+        try {
+          const res = await fetch(`${REMOTE_URL}?t=${Date.now()}`, { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const remote = JSON.parse((await res.text()).replace(/^﻿/, ""));
+          if (!remote || typeof remote !== "object" || Array.isArray(remote)) throw new Error("bad format");
+          const { merged, delIds, added, updated, removed } = mergeRemote(localEntries, remote, localDeleted);
+          if (added + updated + removed > 0) save(merged);
+          if (delIds.length !== localDeleted.length) saveDeleted(delIds);
+          const now = new Date();
+          setSync({ state: "ok", msg: `סונכרן בהצלחה ב-${pad2(now.getHours())}:${pad2(now.getMinutes())}` });
+          if (added + updated + removed > 0) {
+            const parts = [];
+            if (added) parts.push(`${added} חדשים`);
+            if (updated) parts.push(`${updated} עודכנו`);
+            if (removed) parts.push(`${removed} הוסרו`);
+            setBanner(`🔄 סונכרנו מהגיט: ${parts.join(", ")}`);
+            setTimeout(() => setBanner(""), 7000);
+          }
+        } catch (err) {
+          const notFound = String(err.message).includes("404");
+          setSync({
+            state: "error",
+            msg: notFound
+              ? "הקובץ reports.json לא נמצא לצד דף ה-HTML בגיט"
+              : "לא ניתן לטעון את reports.json (הסנכרון עובד רק כשהדף נפתח מכתובת האינטרנט, לא כקובץ מקומי)",
+          });
+        }
       };
 
       const [endManuallyChanged, setEndManuallyChanged] = useState(false);
@@ -248,7 +330,7 @@
         if (toMin(form.end) <= toMin(form.start)) { alert("שעת סיום חייבת להיות אחרי שעת התחלה"); return; }
         if (customMode && !form.code.trim()) { alert("יש להזין קוד דיווח ידני"); return; }
         if (isDynamicCode(form.code) && !form.target.trim()) { alert("יש להזין שם מקום עבור קוד דיווח זה"); return; }
-        const entryToSave = { ...form, code: form.code.trim(), target: form.target.trim() };
+        const entryToSave = { ...form, code: form.code.trim(), target: form.target.trim(), updatedAt: Date.now() };
         const dayEntries = [...(entries[selDate] || [])];
         if (editId !== null) {
           const idx = dayEntries.findIndex(e => e.id === editId);
@@ -266,6 +348,8 @@
       const deleteEntry = (id) => {
         const dayEntries = (entries[selDate] || []).filter(e => e.id !== id);
         save({ ...entries, [selDate]: dayEntries });
+        // רושמים את המחיקה כדי שהדיווח לא יחזור בסנכרון הבא מהגיט
+        if (!deleted.includes(id)) saveDeleted([...deleted, id]);
       };
 
       const startEdit = (e) => {
@@ -338,7 +422,8 @@
 
       // גיבוי ושחזור: הורדת כל הנתונים כקובץ JSON וטעינה חזרה (מיזוג בלי מחיקה)
       const exportBackup = () => {
-        downloadFile(JSON.stringify(entries, null, 2), `גיבוי-דיווח-שעות-${todayStr()}.json`, "application/json");
+        const out = deleted.length ? { ...entries, _deleted: deleted } : entries;
+        downloadFile(JSON.stringify(out, null, 2), "reports.json", "application/json");
       };
 
       const importBackup = (ev) => {
@@ -349,20 +434,11 @@
           try {
             const data = JSON.parse(String(reader.result).replace(/^\uFEFF/, ""));
             if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("bad");
-            const merged = { ...entries };
-            let added = 0;
-            Object.keys(data).forEach(date => {
-              if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Array.isArray(data[date])) return;
-              const existing = merged[date] || [];
-              const ids = new Set(existing.map(e => e.id));
-              const fresh = data[date].filter(e => e && e.start && e.end && e.code && !ids.has(e.id));
-              if (fresh.length) {
-                added += fresh.length;
-                merged[date] = [...existing, ...fresh].sort((a, b) => toMin(a.start) - toMin(b.start));
-              }
-            });
+            const { merged, delIds, added, updated, removed } = mergeRemote(entries, data, deleted);
             save(merged);
-            alert(added > 0 ? `נטענו ${added} דיווחים חדשים` : "לא נמצאו דיווחים חדשים להוספה");
+            if (delIds.length !== deleted.length) saveDeleted(delIds);
+            const total = added + updated + removed;
+            alert(total > 0 ? `נטענו ${added} דיווחים חדשים` + (updated ? `, ${updated} עודכנו` : "") + (removed ? `, ${removed} הוסרו` : "") : "לא נמצאו שינויים לטעינה");
           } catch (err) {
             alert("הקובץ אינו קובץ גיבוי תקין");
           }
@@ -469,6 +545,12 @@
               </button>
             ))}
           </div>
+
+          {banner && (
+            <div style={{background:"#e3f2fd",border:"1px solid #90caf9",color:"#1565c0",borderRadius:10,padding:"8px 12px",marginBottom:12,fontSize:13,textAlign:"center"}}>
+              {banner}
+            </div>
+          )}
 
           {tab === "log" && (
             <>
@@ -813,8 +895,17 @@
             <div style={{background:"#fff",borderRadius:12,padding:16,boxShadow:"0 1px 4px rgba(0,0,0,0.08)"}}>
               <h3 style={{margin:"0 0 12px",fontSize:15,color:"#2e7d32"}}>🔄 גיבוי ושחזור</h3>
               <div style={{background:"#f1f8e9",border:"1px solid #c5e1a5",borderRadius:10,padding:12,marginBottom:20}}>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,background:"#fff",border:"1px solid #dcedc8",borderRadius:8,padding:"8px 10px",marginBottom:10}}>
+                  <div style={{fontSize:12,lineHeight:1.4,color:sync.state==="error"?"#c62828":sync.state==="ok"?"#2e7d32":"#666"}}>
+                    <strong>🔗 סנכרון מהגיט:</strong> {sync.msg || "טרם בוצע"}
+                  </div>
+                  <button onClick={()=>syncRemote(entries, deleted)} disabled={sync.state==="loading"}
+                    style={{flexShrink:0,padding:"6px 10px",background:"#e8f5e9",border:"1px solid #2e7d32",color:"#2e7d32",borderRadius:6,cursor:"pointer",fontSize:12,fontWeight:"bold"}}>
+                    🔄 רענן
+                  </button>
+                </div>
                 <div style={{fontSize:12,color:"#555",marginBottom:10,lineHeight:1.5}}>
-                  להעברת הדיווחים בין מכשירים: הורד גיבוי ממכשיר אחד, וטען אותו במכשיר השני. הטעינה מוסיפה דיווחים חדשים ולא מוחקת את הקיימים.
+                  האפליקציה טוענת אוטומטית את <strong>reports.json</strong> מהגיט בכל פתיחה, וממזגת אותו עם מה ששמור במכשיר (בלי למחוק דבר). לגיבוי: הורד גיבוי, והחלף את reports.json בגיט. אפשר גם לטעון קובץ ידנית.
                 </div>
                 <div style={{display:"flex",gap:8}}>
                   <button onClick={exportBackup}
