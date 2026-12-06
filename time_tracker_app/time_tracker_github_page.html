@@ -7,6 +7,37 @@
   <style>
     html, body { margin: 0; padding: 0; background: #f5f7fa; }
     * { box-sizing: border-box; }
+
+    /* מובייל: עמודה אחת צרה */
+    .app-root { max-width: 700px; margin: 0 auto; padding: 16px; }
+    .pie-svg { width: 180px; height: 180px; }
+    .cal-cell { min-height: 56px; min-width: 0; }
+    .cal-day, .cal-hours { font-size: 12px; }
+    .cal-hours { font-weight: bold; }
+
+    /* מחשב: מסך רחב עם פריסה בשתי עמודות */
+    @media (min-width: 900px) {
+      .app-root { max-width: 1200px; padding: 24px 32px; }
+
+      /* דיווח יומי: טופס בעמודה הימנית, יעדים ורשימת דיווחים בשמאלית */
+      .log-grid { display: grid; grid-template-columns: 420px 1fr; grid-template-rows: auto 1fr; gap: 20px; align-items: start; }
+      .log-grid > * { margin-bottom: 0 !important; }
+      .g-form { grid-column: 1; grid-row: 1 / span 2; }
+      .g-goals { grid-column: 2; grid-row: 1; }
+      .g-entries { grid-column: 2; grid-row: 2; }
+
+      /* סיכום: עוגה בצד, פירוט לפי קוד לידה */
+      .summary-grid { display: grid; grid-template-columns: 380px 1fr; gap: 28px; align-items: start; }
+      .pie-svg { width: 240px; height: 240px; }
+
+      /* ייצוא: גיבוי וייצוא זה לצד זה */
+      .export-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+
+      /* לוח שנה: תאים רחבים ונוחים */
+      .cal-cell { min-height: 96px; }
+      .cal-day { font-size: 14px; }
+      .cal-hours { font-size: 17px; }
+    }
   </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
@@ -513,10 +544,10 @@
       };
 
       return (
-        <div style={{fontFamily:"Arial, sans-serif",direction:"rtl",maxWidth:700,margin:"0 auto",padding:"16px",background:"#f5f7fa",minHeight:"100vh"}}>
+        <div className="app-root" style={{fontFamily:"Arial, sans-serif",direction:"rtl",background:"#f5f7fa",minHeight:"100vh"}}>
           {/* Header */}
-          <div style={{background:"#2e7d32",color:"#fff",borderRadius:12,padding:"16px 20px",marginBottom:16,display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
-            <h2 style={{margin:0,fontSize:20}}>🌲 לוח דיווח שעות</h2>
+          <div style={{background:"#2e7d32",color:"#fff",borderRadius:12,padding:"16px 20px",marginBottom:16,display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}>
+            <h2 style={{margin:0,fontSize:20,whiteSpace:"nowrap"}}>🌲 לוח דיווח שעות</h2>
             <div style={{display:"flex",alignItems:"center",gap:6}}>
               <button onClick={()=>setSelDate(d=>addDays(d,-1))} title="יום קודם"
                 style={{border:"none",background:"rgba(255,255,255,0.2)",color:"#fff",borderRadius:8,width:32,height:32,cursor:"pointer",fontSize:16,display:"flex",alignItems:"center",justifyContent:"center"}}>
@@ -554,8 +585,9 @@
 
           {tab === "log" && (
             <>
+              <div className="log-grid">
               {/* יעדי שעות: התקדמות יומית ושבועית + התראה על חוסר */}
-              <div style={{background:"#fff",borderRadius:12,padding:16,marginBottom:16,boxShadow:"0 1px 4px rgba(0,0,0,0.08)"}}>
+              <div className="g-goals" style={{background:"#fff",borderRadius:12,padding:16,marginBottom:16,boxShadow:"0 1px 4px rgba(0,0,0,0.08)"}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
                   <h3 style={{margin:0,fontSize:15,color:"#333"}}>🎯 יעדי שעות</h3>
                   <button onClick={()=>setShowSettings(s=>!s)}
@@ -628,7 +660,7 @@
                 </div>
               </div>
 
-              <div style={{background:"#fff",borderRadius:12,padding:16,marginBottom:16,boxShadow:"0 1px 4px rgba(0,0,0,0.08)"}}>
+              <div className="g-form" style={{background:"#fff",borderRadius:12,padding:16,marginBottom:16,boxShadow:"0 1px 4px rgba(0,0,0,0.08)"}}>
                 <h3 style={{margin:"0 0 12px",fontSize:15,color:"#2e7d32"}}>{editId ? "✏️ עריכת דיווח" : "➕ הוסף דיווח"}</h3>
                 <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
                   <div>
@@ -727,7 +759,7 @@
                 </div>
               </div>
 
-              <div style={{background:"#fff",borderRadius:12,padding:16,boxShadow:"0 1px 4px rgba(0,0,0,0.08)"}}>
+              <div className="g-entries" style={{background:"#fff",borderRadius:12,padding:16,boxShadow:"0 1px 4px rgba(0,0,0,0.08)"}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
                   <h3 style={{margin:0,fontSize:15,color:"#333"}}>דיווחי היום</h3>
                   <span style={{background:"#e8f5e9",color:"#2e7d32",borderRadius:20,padding:"4px 12px",fontSize:13,fontWeight:"bold"}}>סה"כ: {fmtH(dayTotal)} שע'</span>
@@ -756,6 +788,7 @@
                     })
                 }
               </div>
+              </div>
             </>
           )}
 
@@ -772,13 +805,13 @@
                 <button onClick={()=>shiftMonth(1)} style={{border:"none",background:"#f0f0f0",borderRadius:8,width:34,height:34,cursor:"pointer",fontSize:18}} title="חודש הבא">‹</button>
               </div>
 
-              <div style={{display:"grid",gridTemplateColumns:"repeat(7, 1fr)",gap:4,marginBottom:4}}>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(7, minmax(0, 1fr))",gap:4,marginBottom:4}}>
                 {HEB_DAYS.map((l,i)=>(
                   <div key={i} style={{textAlign:"center",fontSize:12,fontWeight:"bold",color:settings.workDays.includes(i)?"#555":"#bbb",padding:"4px 0"}}>{l}</div>
                 ))}
               </div>
 
-              <div style={{display:"grid",gridTemplateColumns:"repeat(7, 1fr)",gap:4}}>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(7, minmax(0, 1fr))",gap:4}}>
                 {calCells.map((d, i) => {
                   if (!d) return <div key={`b${i}`} />;
                   const h = dayHours(d);
@@ -799,9 +832,10 @@
                   }
                   return (
                     <button key={d} onClick={()=>{ setSelDate(d); setTab("log"); }}
-                      style={{aspectRatio:"1 / 1",minHeight:52,borderRadius:8,border:`${isSel?2.5:1}px solid ${isSel?"#1565c0":border}`,background:bg,color:fg,cursor:"pointer",padding:2,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:2,position:"relative"}}>
-                      <span style={{fontSize:12,color:isToday?"#fff":"#777",background:isToday?"#2e7d32":"transparent",borderRadius:10,padding:isToday?"0 6px":0,fontWeight:isToday?"bold":"normal"}}>{parseLocalDate(d).getDate()}</span>
-                      <span style={{fontSize:12,fontWeight:"bold"}}>{label}</span>
+                      className="cal-cell"
+                      style={{borderRadius:8,border:`${isSel?2.5:1}px solid ${isSel?"#1565c0":border}`,background:bg,color:fg,cursor:"pointer",padding:2,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:2,position:"relative"}}>
+                      <span className="cal-day" style={{color:isToday?"#fff":"#777",background:isToday?"#2e7d32":"transparent",borderRadius:10,padding:isToday?"0 6px":0,fontWeight:isToday?"bold":"normal"}}>{parseLocalDate(d).getDate()}</span>
+                      <span className="cal-hours">{label}</span>
                     </button>
                   );
                 })}
@@ -841,6 +875,7 @@
                 {view==="week" && `שבוע: ${getDatesInRange("week")[0]} – ${getDatesInRange("week")[6]}`}
                 {view==="month" && parseLocalDate(selDate).toLocaleString("he",{month:"long",year:"numeric"})}
               </div>
+              <div className="summary-grid">
               {/* גרף עוגה לפי קטגוריות-על (המילה הראשונה בקוד) */}
               <div style={{background:"#fafafa",border:"1px solid #eee",borderRadius:12,padding:14,marginBottom:18}}>
                 <div style={{fontSize:14,fontWeight:"bold",color:"#333",marginBottom:10}}>🥧 חלוקה לפי קטגוריות</div>
@@ -848,7 +883,7 @@
                   <p style={{color:"#aaa",textAlign:"center",margin:"16px 0",fontSize:13}}>אין נתונים בטווח הנבחר</p>
                 ) : (
                   <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:20,flexWrap:"wrap"}}>
-                    <svg viewBox="0 0 200 200" width="180" height="180" role="img" aria-label="גרף עוגה לפי קטגוריות">
+                    <svg className="pie-svg" viewBox="0 0 200 200" role="img" aria-label="גרף עוגה לפי קטגוריות">
                       {pieSlicesGeo.map(s => (
                         <path key={s.name} d={s.path} fill={s.color} stroke="#fff" strokeWidth="2">
                           <title>{`${s.name}: ${fmtH(s.hours)} שע' (${s.pct.toFixed(0)}%)`}</title>
@@ -869,6 +904,7 @@
                 )}
               </div>
 
+              <div>
               {summaryRows.map(({key,label,color}) => {
                 const h = summary[key] || 0;
                 const pct = summaryTotal > 0 ? (h/summaryTotal)*100 : 0;
@@ -888,11 +924,15 @@
                 <span>סה"כ</span>
                 <span style={{color:"#2e7d32"}}>{fmtH(summaryTotal)} שעות</span>
               </div>
+              </div>
+              </div>
             </div>
           )}
 
           {tab === "export" && (
             <div style={{background:"#fff",borderRadius:12,padding:16,boxShadow:"0 1px 4px rgba(0,0,0,0.08)"}}>
+              <div className="export-grid">
+              <div>
               <h3 style={{margin:"0 0 12px",fontSize:15,color:"#2e7d32"}}>🔄 גיבוי ושחזור</h3>
               <div style={{background:"#f1f8e9",border:"1px solid #c5e1a5",borderRadius:10,padding:12,marginBottom:20}}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,background:"#fff",border:"1px solid #dcedc8",borderRadius:8,padding:"8px 10px",marginBottom:10}}>
@@ -919,6 +959,8 @@
                   </label>
                 </div>
               </div>
+              </div>
+              <div>
               <h3 style={{margin:"0 0 16px",fontSize:15,color:"#2e7d32"}}>📥 ייצוא נתונים</h3>
 
               <label style={{fontSize:13,color:"#666",display:"block",marginBottom:8}}>טווח</label>
@@ -958,6 +1000,8 @@
                   <textarea readOnly value={copyText} style={{width:"100%",height:180,borderRadius:8,border:"1px solid #ddd",padding:10,fontSize:12,fontFamily:"monospace",direction:"ltr",boxSizing:"border-box",background:"#f9f9f9",resize:"vertical"}} />
                 </div>
               )}
+              </div>
+              </div>
             </div>
           )}
         </div>
