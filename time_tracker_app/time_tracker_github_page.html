@@ -69,6 +69,22 @@
     const isDynamicCode = (code) => DYNAMIC_CODES.includes(code);
     const displayCode = (e) => (isDynamicCode(e.code) && e.target) ? `${e.code} ${e.target}` : e.code;
 
+    // קטגוריית-על = המילה הראשונה בקוד הדיווח (יער / נחלים / צוות / מנהלה ...)
+    const getSuperCategory = (code) => (String(code).trim().split(/[\s\-]+/)[0]) || "אחר";
+    const SUPER_COLORS = {
+      "יער": "#2e7d32",
+      "נחלים": "#0288d1",
+      "צוות": "#f9a825",
+      "מנהלה": "#8e24aa",
+      "ערכיות": "#d81b60",
+    };
+    const SUPER_FALLBACK = ["#00897b", "#6d4c41", "#546e7a", "#ef6c00", "#5e35b1"];
+    const superColor = (name, idx) => SUPER_COLORS[name] || SUPER_FALLBACK[idx % SUPER_FALLBACK.length];
+
+    // יעדי שעות: ברירת מחדל 8 שעות ליום, 40 בשבוע, ימי עבודה א'-ה'
+    const DEFAULT_SETTINGS = { daily: 8, weekly: 40, workDays: [0, 1, 2, 3, 4] };
+    const HEB_DAYS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
+
     const toMin = t => { const [h,m] = t.split(":").map(Number); return h*60+m; };
     const toTime = m => `${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}`;
     const diffH = (s,e) => Math.max(0,(toMin(e)-toMin(s))/60);
@@ -104,6 +120,50 @@
       URL.revokeObjectURL(url);
     };
 
+    // שדה שעה בפורמט 24 שעות עם הקלדה חופשית: "0830", "830", "8:30" ו-"08:30" כולם תקינים
+    const parseTime24 = (raw) => {
+      const digits = String(raw).replace(/\D/g, "");
+      if (digits.length === 0 || digits.length > 4) return null;
+      let h, m;
+      if (digits.length <= 2) { h = Number(digits); m = 0; }
+      else { h = Number(digits.slice(0, digits.length - 2)); m = Number(digits.slice(-2)); }
+      if (h > 23 || m > 59) return null;
+      return `${pad2(h)}:${pad2(m)}`;
+    };
+
+    function TimeInput24({ value, onChange }) {
+      const [text, setText] = useState(value);
+      const [bad, setBad] = useState(false);
+      useEffect(() => { setText(value); setBad(false); }, [value]);
+
+      const handleChange = (e) => {
+        const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+        // הוספת נקודתיים אוטומטית תוך כדי הקלדה
+        const shown = digits.length > 2 ? `${digits.slice(0, digits.length - 2)}:${digits.slice(-2)}` : digits;
+        setText(shown);
+        if (digits.length === 4) {
+          const t = parseTime24(digits);
+          setBad(!t);
+          if (t) onChange(t);
+        } else {
+          setBad(false);
+        }
+      };
+      const commit = () => {
+        const t = parseTime24(text);
+        if (t) { setBad(false); setText(t); if (t !== value) onChange(t); }
+        else { setBad(false); setText(value); }
+      };
+
+      return (
+        <input type="text" inputMode="numeric" value={text} placeholder="HH:MM" maxLength={5}
+          onChange={handleChange} onBlur={commit}
+          onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
+          onFocus={e => e.target.select()}
+          style={{ display: "block", width: "100%", padding: "8px", borderRadius: 8, border: `1px solid ${bad ? "#e53935" : "#ddd"}`, fontSize: 15, textAlign: "center", direction: "ltr", boxSizing: "border-box" }} />
+      );
+    }
+
     function App() {
       const [entries, setEntries] = useState({});
       const [loaded, setLoaded] = useState(false);
@@ -117,12 +177,36 @@
       const [copyText, setCopyText] = useState("");
       const [codeMenuOpen, setCodeMenuOpen] = useState(false);
       const [customMode, setCustomMode] = useState(false);
+      const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+      const [calMonth, setCalMonth] = useState(todayStr().slice(0, 7)); // "YYYY-MM"
+      const [showSettings, setShowSettings] = useState(false);
 
       useEffect(() => {
         const r = store.get("time_entries");
         if (r) setEntries(parseEntries(r));
+        const s = store.get("time_settings");
+        if (s) { try { setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(s) }); } catch (e) {} }
         setLoaded(true);
       }, []);
+
+      const saveSettings = (patch) => {
+        const next = { ...settings, ...patch };
+        setSettings(next);
+        store.set("time_settings", JSON.stringify(next));
+      };
+      const toggleWorkDay = (i) => {
+        const has = settings.workDays.includes(i);
+        const next = has ? settings.workDays.filter(x => x !== i) : [...settings.workDays, i].sort();
+        saveSettings({ workDays: next });
+      };
+
+      const dayHours = (dateStr) => (entries[dateStr] || []).reduce((s, e) => s + diffH(e.start, e.end), 0);
+      const isWorkDay = (dateStr) => settings.workDays.includes(parseLocalDate(dateStr).getDay());
+      const weekDates = (dateStr) => {
+        const d = parseLocalDate(dateStr);
+        const sun = new Date(d); sun.setDate(d.getDate() - d.getDay());
+        return Array.from({ length: 7 }, (_, i) => { const x = new Date(sun); x.setDate(sun.getDate() + i); return localDateStr(x); });
+      };
 
       const save = (newEntries) => {
         setEntries(newEntries);
@@ -296,6 +380,62 @@
       const summaryTotal = Object.values(summary).reduce((a,b)=>a+b,0);
       const currentColor = customMode ? CATEGORY_COLORS["מותאם אישית"] : getCodeColor(form.code);
 
+      // סיכום לפי קטגוריית-על (למילה הראשונה בקוד), לגרף העוגה
+      const superTotals = {};
+      getDatesInRange(view).forEach(d => (entries[d] || []).forEach(e => {
+        const k = getSuperCategory(e.code);
+        superTotals[k] = (superTotals[k] || 0) + diffH(e.start, e.end);
+      }));
+      const superSlices = Object.keys(superTotals)
+        .filter(k => superTotals[k] > 0)
+        .sort((a, b) => superTotals[b] - superTotals[a])
+        .map((k, i) => ({ name: k, hours: superTotals[k], color: superColor(k, i) }));
+      const superSum = superSlices.reduce((s, x) => s + x.hours, 0);
+
+      // יעדים: יום ושבוע
+      const wkDates = weekDates(selDate);
+      const weekTotal = wkDates.reduce((s, d) => s + dayHours(d), 0);
+      const weekWorkDays = wkDates.filter(isWorkDay).length;
+      const weekTarget = settings.weekly > 0 ? settings.weekly : settings.daily * weekWorkDays;
+      const dayMissing = settings.daily - dayTotal;
+      const weekMissing = weekTarget - weekTotal;
+
+      // פונקציית נתיבי פלח לעוגה
+      const pieSlicePath = (cx, cy, r, a0, a1) => {
+        if (a1 - a0 >= Math.PI * 2 - 0.0001) {
+          return `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r} Z`;
+        }
+        const x0 = cx + r * Math.sin(a0), y0 = cy - r * Math.cos(a0);
+        const x1 = cx + r * Math.sin(a1), y1 = cy - r * Math.cos(a1);
+        const large = a1 - a0 > Math.PI ? 1 : 0;
+        return `M ${cx} ${cy} L ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1} Z`;
+      };
+      let pieAngle = 0;
+      const pieSlicesGeo = superSlices.map(s => {
+        const a0 = pieAngle;
+        const a1 = pieAngle + (s.hours / superSum) * Math.PI * 2;
+        pieAngle = a1;
+        return { ...s, path: pieSlicePath(100, 100, 90, a0, a1), pct: (s.hours / superSum) * 100 };
+      });
+
+      // לוח שנה חודשי
+      const [calY, calM] = calMonth.split("-").map(Number);
+      const calFirst = new Date(calY, calM - 1, 1);
+      const calDays = new Date(calY, calM, 0).getDate();
+      const calCells = [
+        ...Array.from({ length: calFirst.getDay() }, () => null),
+        ...Array.from({ length: calDays }, (_, i) => localDateStr(new Date(calY, calM - 1, i + 1))),
+      ];
+      const calMonthDates = calCells.filter(Boolean);
+      const calTotal = calMonthDates.reduce((s, d) => s + dayHours(d), 0);
+      const calWorkDays = calMonthDates.filter(isWorkDay);
+      const calTarget = calWorkDays.length * settings.daily;
+      const missingDaysCount = calWorkDays.filter(d => d <= todayStr() && dayHours(d) < settings.daily).length;
+      const shiftMonth = (n) => {
+        const d = new Date(calY, calM - 1 + n, 1);
+        setCalMonth(`${d.getFullYear()}-${pad2(d.getMonth() + 1)}`);
+      };
+
       return (
         <div style={{fontFamily:"Arial, sans-serif",direction:"rtl",maxWidth:700,margin:"0 auto",padding:"16px",background:"#f5f7fa",minHeight:"100vh"}}>
           {/* Header */}
@@ -323,8 +463,8 @@
 
           {/* Tabs */}
           <div style={{display:"flex",gap:8,marginBottom:16}}>
-            {[["log","📋 דיווח יומי"],["summary","📊 סיכום"],["export","📥 ייצוא"]].map(([k,l])=>(
-              <button key={k} onClick={()=>setTab(k)} style={{flex:1,padding:"10px",borderRadius:8,border:"none",cursor:"pointer",fontWeight:tab===k?"bold":"normal",background:tab===k?"#2e7d32":"#fff",color:tab===k?"#fff":"#333",fontSize:14,boxShadow:"0 1px 4px rgba(0,0,0,0.1)"}}>
+            {[["log","📋 דיווח יומי"],["calendar","🗓️ לוח שנה"],["summary","📊 סיכום"],["export","📥 ייצוא"]].map(([k,l])=>(
+              <button key={k} onClick={()=>setTab(k)} style={{flex:1,padding:"10px 4px",borderRadius:8,border:"none",cursor:"pointer",fontWeight:tab===k?"bold":"normal",background:tab===k?"#2e7d32":"#fff",color:tab===k?"#fff":"#333",fontSize:13,boxShadow:"0 1px 4px rgba(0,0,0,0.1)"}}>
                 {l}
               </button>
             ))}
@@ -332,18 +472,90 @@
 
           {tab === "log" && (
             <>
+              {/* יעדי שעות: התקדמות יומית ושבועית + התראה על חוסר */}
+              <div style={{background:"#fff",borderRadius:12,padding:16,marginBottom:16,boxShadow:"0 1px 4px rgba(0,0,0,0.08)"}}>
+                <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:10}}>
+                  <h3 style={{margin:0,fontSize:15,color:"#333"}}>🎯 יעדי שעות</h3>
+                  <button onClick={()=>setShowSettings(s=>!s)}
+                    style={{background:"#f0f0f0",border:"none",borderRadius:6,padding:"4px 10px",cursor:"pointer",fontSize:12,color:"#555"}}>
+                    ⚙️ הגדרות
+                  </button>
+                </div>
+
+                {showSettings && (
+                  <div style={{background:"#f9f9f9",border:"1px solid #eee",borderRadius:10,padding:12,marginBottom:12}}>
+                    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
+                      <div>
+                        <label style={{fontSize:12,color:"#666"}}>יעד יומי (שעות)</label>
+                        <input type="number" min="0" max="24" step="0.25" value={settings.daily}
+                          onChange={e=>saveSettings({daily: Math.max(0, parseFloat(e.target.value) || 0)})}
+                          style={{display:"block",width:"100%",padding:"8px",borderRadius:8,border:"1px solid #ddd",fontSize:14}} />
+                      </div>
+                      <div>
+                        <label style={{fontSize:12,color:"#666"}}>יעד שבועי (שעות)</label>
+                        <input type="number" min="0" max="168" step="0.5" value={settings.weekly}
+                          onChange={e=>saveSettings({weekly: Math.max(0, parseFloat(e.target.value) || 0)})}
+                          style={{display:"block",width:"100%",padding:"8px",borderRadius:8,border:"1px solid #ddd",fontSize:14}} />
+                      </div>
+                    </div>
+                    <label style={{fontSize:12,color:"#666",display:"block",marginBottom:6}}>ימי עבודה (נספרים כ"חסרים" אם אין דיווח)</label>
+                    <div style={{display:"flex",gap:6}}>
+                      {HEB_DAYS.map((l,i)=>(
+                        <button key={i} onClick={()=>toggleWorkDay(i)}
+                          style={{flex:1,padding:"8px 0",borderRadius:8,border:`1.5px solid ${settings.workDays.includes(i)?"#2e7d32":"#ddd"}`,background:settings.workDays.includes(i)?"#e8f5e9":"#fff",color:settings.workDays.includes(i)?"#2e7d32":"#999",fontWeight:"bold",cursor:"pointer",fontSize:13}}>
+                          {l}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* יומי */}
+                <div style={{marginBottom:12}}>
+                  <div style={{display:"flex",justifyContent:"space-between",fontSize:13,marginBottom:4}}>
+                    <span style={{color:"#555"}}>יום זה</span>
+                    <span style={{fontWeight:"bold",color:dayMissing<=0?"#2e7d32":"#e65100"}}>{fmtH(dayTotal)} / {fmtH(settings.daily)} שע'</span>
+                  </div>
+                  <div style={{height:10,borderRadius:5,background:"#f0f0f0",overflow:"hidden"}}>
+                    <div style={{height:"100%",width:`${settings.daily>0?Math.min(100,(dayTotal/settings.daily)*100):0}%`,background:dayMissing<=0?"#2e7d32":"#fb8c00",borderRadius:5,transition:"width 0.3s"}} />
+                  </div>
+                  {settings.daily > 0 && (
+                    <div style={{marginTop:6,fontSize:12,padding:"6px 10px",borderRadius:8,
+                      background:dayMissing<=0?"#e8f5e9":"#fff3e0",color:dayMissing<=0?"#2e7d32":"#e65100"}}>
+                      {dayMissing <= 0
+                        ? (dayMissing < 0 ? `✅ היעד היומי הושלם (עודף ${fmtH(-dayMissing)} שע')` : "✅ היעד היומי הושלם")
+                        : `⚠️ חסרות ${fmtH(dayMissing)} שעות להשלמת היעד היומי`}
+                    </div>
+                  )}
+                </div>
+
+                {/* שבועי */}
+                <div>
+                  <div style={{display:"flex",justifyContent:"space-between",fontSize:13,marginBottom:4}}>
+                    <span style={{color:"#555"}}>שבוע ({wkDates[0].slice(5)} – {wkDates[6].slice(5)})</span>
+                    <span style={{fontWeight:"bold",color:weekMissing<=0?"#2e7d32":"#1565c0"}}>{fmtH(weekTotal)} / {fmtH(weekTarget)} שע'</span>
+                  </div>
+                  <div style={{height:10,borderRadius:5,background:"#f0f0f0",overflow:"hidden"}}>
+                    <div style={{height:"100%",width:`${weekTarget>0?Math.min(100,(weekTotal/weekTarget)*100):0}%`,background:weekMissing<=0?"#2e7d32":"#1565c0",borderRadius:5,transition:"width 0.3s"}} />
+                  </div>
+                  {weekTarget > 0 && (
+                    <div style={{marginTop:6,fontSize:12,color:weekMissing<=0?"#2e7d32":"#666"}}>
+                      {weekMissing <= 0 ? "✅ היעד השבועי הושלם" : `חסרות ${fmtH(weekMissing)} שעות להשלמת היעד השבועי`}
+                    </div>
+                  )}
+                </div>
+              </div>
+
               <div style={{background:"#fff",borderRadius:12,padding:16,marginBottom:16,boxShadow:"0 1px 4px rgba(0,0,0,0.08)"}}>
                 <h3 style={{margin:"0 0 12px",fontSize:15,color:"#2e7d32"}}>{editId ? "✏️ עריכת דיווח" : "➕ הוסף דיווח"}</h3>
                 <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10}}>
                   <div>
                     <label style={{fontSize:12,color:"#666"}}>שעת התחלה</label>
-                    <input type="time" value={form.start} onChange={e=>handleStartChange(e.target.value)}
-                      style={{display:"block",width:"100%",padding:"8px",borderRadius:8,border:"1px solid #ddd",fontSize:15,boxSizing:"border-box"}} />
+                    <TimeInput24 value={form.start} onChange={handleStartChange} />
                   </div>
                   <div>
                     <label style={{fontSize:12,color:"#666"}}>שעת סיום</label>
-                    <input type="time" value={form.end} onChange={e=>handleEndChange(e.target.value)}
-                      style={{display:"block",width:"100%",padding:"8px",borderRadius:8,border:"1px solid #ddd",fontSize:15,boxSizing:"border-box"}} />
+                    <TimeInput24 value={form.end} onChange={handleEndChange} />
                   </div>
                 </div>
 
@@ -465,6 +677,74 @@
             </>
           )}
 
+          {tab === "calendar" && (
+            <div style={{background:"#fff",borderRadius:12,padding:16,boxShadow:"0 1px 4px rgba(0,0,0,0.08)"}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
+                <button onClick={()=>shiftMonth(-1)} style={{border:"none",background:"#f0f0f0",borderRadius:8,width:34,height:34,cursor:"pointer",fontSize:18}} title="חודש קודם">›</button>
+                <div style={{textAlign:"center"}}>
+                  <div style={{fontWeight:"bold",fontSize:16,color:"#333"}}>{calFirst.toLocaleString("he",{month:"long",year:"numeric"})}</div>
+                  {calMonth !== todayStr().slice(0,7) && (
+                    <button onClick={()=>setCalMonth(todayStr().slice(0,7))} style={{border:"none",background:"none",color:"#2e7d32",cursor:"pointer",fontSize:12,textDecoration:"underline"}}>לחודש הנוכחי</button>
+                  )}
+                </div>
+                <button onClick={()=>shiftMonth(1)} style={{border:"none",background:"#f0f0f0",borderRadius:8,width:34,height:34,cursor:"pointer",fontSize:18}} title="חודש הבא">‹</button>
+              </div>
+
+              <div style={{display:"grid",gridTemplateColumns:"repeat(7, 1fr)",gap:4,marginBottom:4}}>
+                {HEB_DAYS.map((l,i)=>(
+                  <div key={i} style={{textAlign:"center",fontSize:12,fontWeight:"bold",color:settings.workDays.includes(i)?"#555":"#bbb",padding:"4px 0"}}>{l}</div>
+                ))}
+              </div>
+
+              <div style={{display:"grid",gridTemplateColumns:"repeat(7, 1fr)",gap:4}}>
+                {calCells.map((d, i) => {
+                  if (!d) return <div key={`b${i}`} />;
+                  const h = dayHours(d);
+                  const work = isWorkDay(d);
+                  const past = d <= todayStr();
+                  const isSel = d === selDate;
+                  const isToday = d === todayStr();
+                  let bg = "#fff", fg = "#333", border = "#e5e5e5", label = h > 0 ? fmtH(h) : "";
+                  if (work && past) {
+                    if (h >= settings.daily && settings.daily > 0) { bg = "#e8f5e9"; fg = "#2e7d32"; border = "#a5d6a7"; }
+                    else if (h > 0) { bg = "#fff3e0"; fg = "#e65100"; border = "#ffcc80"; }
+                    else { bg = "#ffebee"; fg = "#c62828"; border = "#ef9a9a"; label = "חסר"; }
+                  } else if (!work) {
+                    bg = "#f5f5f5"; fg = "#999"; border = "#eee";
+                    if (h > 0) { fg = "#2e7d32"; }
+                  } else if (h > 0) {
+                    fg = "#2e7d32";
+                  }
+                  return (
+                    <button key={d} onClick={()=>{ setSelDate(d); setTab("log"); }}
+                      style={{aspectRatio:"1 / 1",minHeight:52,borderRadius:8,border:`${isSel?2.5:1}px solid ${isSel?"#1565c0":border}`,background:bg,color:fg,cursor:"pointer",padding:2,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:2,position:"relative"}}>
+                      <span style={{fontSize:12,color:isToday?"#fff":"#777",background:isToday?"#2e7d32":"transparent",borderRadius:10,padding:isToday?"0 6px":0,fontWeight:isToday?"bold":"normal"}}>{parseLocalDate(d).getDate()}</span>
+                      <span style={{fontSize:12,fontWeight:"bold"}}>{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div style={{display:"flex",flexWrap:"wrap",gap:10,marginTop:12,fontSize:11,color:"#666"}}>
+                {[["#e8f5e9","#a5d6a7","הושלם היעד"],["#fff3e0","#ffcc80","חלקי"],["#ffebee","#ef9a9a","חסר דיווח"],["#f5f5f5","#eee","לא יום עבודה"]].map(([bg,bd,t])=>(
+                  <span key={t} style={{display:"flex",alignItems:"center",gap:4}}>
+                    <span style={{width:12,height:12,borderRadius:3,background:bg,border:`1px solid ${bd}`}} />{t}
+                  </span>
+                ))}
+              </div>
+
+              <div style={{marginTop:14,borderTop:"2px solid #e0e0e0",paddingTop:12}}>
+                <div style={{display:"flex",justifyContent:"space-between",fontSize:14,fontWeight:"bold",marginBottom:4}}>
+                  <span>סה"כ בחודש</span>
+                  <span style={{color:"#2e7d32"}}>{fmtH(calTotal)} / {fmtH(calTarget)} שעות</span>
+                </div>
+                <div style={{fontSize:12,color:missingDaysCount>0?"#e65100":"#2e7d32"}}>
+                  {missingDaysCount > 0 ? `⚠️ ${missingDaysCount} ימי עבודה עם חוסר בשעות` : "✅ אין ימי עבודה עם חוסר"}
+                </div>
+              </div>
+            </div>
+          )}
+
           {tab === "summary" && (
             <div style={{background:"#fff",borderRadius:12,padding:16,boxShadow:"0 1px 4px rgba(0,0,0,0.08)"}}>
               <div style={{display:"flex",gap:8,marginBottom:16}}>
@@ -479,6 +759,34 @@
                 {view==="week" && `שבוע: ${getDatesInRange("week")[0]} – ${getDatesInRange("week")[6]}`}
                 {view==="month" && parseLocalDate(selDate).toLocaleString("he",{month:"long",year:"numeric"})}
               </div>
+              {/* גרף עוגה לפי קטגוריות-על (המילה הראשונה בקוד) */}
+              <div style={{background:"#fafafa",border:"1px solid #eee",borderRadius:12,padding:14,marginBottom:18}}>
+                <div style={{fontSize:14,fontWeight:"bold",color:"#333",marginBottom:10}}>🥧 חלוקה לפי קטגוריות</div>
+                {superSum === 0 ? (
+                  <p style={{color:"#aaa",textAlign:"center",margin:"16px 0",fontSize:13}}>אין נתונים בטווח הנבחר</p>
+                ) : (
+                  <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:20,flexWrap:"wrap"}}>
+                    <svg viewBox="0 0 200 200" width="180" height="180" role="img" aria-label="גרף עוגה לפי קטגוריות">
+                      {pieSlicesGeo.map(s => (
+                        <path key={s.name} d={s.path} fill={s.color} stroke="#fff" strokeWidth="2">
+                          <title>{`${s.name}: ${fmtH(s.hours)} שע' (${s.pct.toFixed(0)}%)`}</title>
+                        </path>
+                      ))}
+                    </svg>
+                    <div style={{display:"flex",flexDirection:"column",gap:8,minWidth:150}}>
+                      {pieSlicesGeo.map(s => (
+                        <div key={s.name} style={{display:"flex",alignItems:"center",gap:8,fontSize:13}}>
+                          <span style={{width:12,height:12,borderRadius:3,background:s.color,flexShrink:0}} />
+                          <span style={{flex:1,color:"#333"}}>{s.name}</span>
+                          <span style={{color:"#555"}}>{fmtH(s.hours)}</span>
+                          <span style={{color:s.color,fontWeight:"bold",minWidth:36,textAlign:"left"}}>{s.pct.toFixed(0)}%</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               {summaryRows.map(({key,label,color}) => {
                 const h = summary[key] || 0;
                 const pct = summaryTotal > 0 ? (h/summaryTotal)*100 : 0;
