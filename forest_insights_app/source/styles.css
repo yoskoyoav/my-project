@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@source "../../ForestInsightsAgent.jsx";
 
 @layer base {
   button:not(:disabled) { cursor: pointer; }
