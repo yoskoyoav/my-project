@@ -7,12 +7,15 @@ const FOREST_NAMES = {
 // GitHub Pages (Jekyll) regenerates ../forests.json on every push, so a file
 // added to the json folder shows up without editing anything else.
 const LIST_URL = 'forests.json';
-// ArcGIS writes the first record near the top of the file, so its name can be
-// read without downloading the geometry that follows.
+// The conversion tool puts the forest number in the file name (stands_1407_fnl),
+// so those files are listed without being opened. Any other file is read for its
+// name: ArcGIS writes the first record near the top of the file, so the
+// geometry that follows does not have to be downloaded.
 const NAME_SEARCH_LIMIT = 1024 * 1024;
 const PARALLEL_READS = 6;
 
 const forestNameByNumber = (no) => FOREST_NAMES[parseInt(no)] || '';
+export const forestNameFromFile = (fileName) => forestNameByNumber(/^stands_(\d+)(?!\d)/i.exec(fileName)?.[1]);
 
 // FOR_NAM first, then FOR_NO looked up against FOREST_NAMES.
 export const extractForestName = (data) => {
@@ -49,8 +52,8 @@ const nameFromStart = (text) => {
   return no && !record.includes('"FOR_NAM"') ? forestNameByNumber(no[1]) : '';
 };
 
-const fetchFile = async (path) => {
-  const res = await fetch(path, { cache: 'no-cache' });
+const fetchFile = async (path, options) => {
+  const res = await fetch(path, { cache: 'no-cache', ...options });
   if (!res.ok) throw new Error(`הקובץ לא נמצא (${res.status}).`);
   return res;
 };
@@ -75,17 +78,22 @@ const readForestName = async (path) => {
 
 // [{ path, name, label }] sorted by label. `label` falls back to the file name
 // when no forest name is found, and includes it when two files share a forest.
-export const listForests = async () => {
+// onProgress gets a 0-1 fraction, and only when some files have to be opened.
+export const listForests = async (onProgress) => {
   const files = (await (await fetchFile(LIST_URL)).json()).filter((f) => /\.json$/i.test(f));
-  const forests = [];
-  const queue = [...files];
+  const forests = files.map((file) => {
+    const fileName = file.split('/').pop().replace(/\.json$/i, '');
+    return { path: file.split('/').map(encodeURIComponent).join('/'), fileName, name: forestNameFromFile(fileName) };
+  });
+  const unnamed = forests.filter((f) => !f.name);
+  const queue = [...unnamed];
+  let done = 0;
   await Promise.all(Array.from({ length: PARALLEL_READS }, async () => {
     while (queue.length) {
-      const file = queue.shift();
-      const path = file.split('/').map(encodeURIComponent).join('/');
-      const fileName = file.split('/').pop().replace(/\.json$/i, '');
-      const name = await readForestName(path).catch(() => '');
-      forests.push({ path, name, fileName });
+      const forest = queue.shift();
+      forest.name = await readForestName(forest.path).catch(() => '');
+      done += 1;
+      onProgress(done / unnamed.length);
     }
   }));
   return forests
@@ -96,4 +104,30 @@ export const listForests = async () => {
     .sort((a, b) => a.label.localeCompare(b.label, 'he'));
 };
 
-export const loadForest = async (path) => parseForest(await (await fetchFile(path)).text());
+// GitHub Pages compresses the files, so Content-Length is not the size that is
+// read here. Browsers ask for ranges uncompressed, and the answer to a one-byte
+// range carries the full size. 0 when the server does not say.
+const fetchSize = async (path, signal) => {
+  const res = await fetch(path, { headers: { Range: 'bytes=0-0' }, cache: 'no-store', signal });
+  const size = res.status === 206 ? /\/(\d+)$/.exec(res.headers.get('Content-Range') || '') : null;
+  res.body?.cancel();
+  return size ? Number(size[1]) : 0;
+};
+
+// onProgress gets a 0-1 fraction, or null while the size is unknown.
+export const loadForest = async (path, { onProgress, signal }) => {
+  let total = 0;
+  fetchSize(path, signal).then((size) => { total = size; }, () => {});
+  const reader = (await fetchFile(path, { signal })).body.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  let received = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    text += decoder.decode(value, { stream: true });
+    received += value.length;
+    onProgress(total >= received ? received / total : null);
+  }
+  return parseForest(text + decoder.decode());
+};
