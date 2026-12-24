@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { Sparkles, TrendingUp, Copy, Check, AlertTriangle, BarChart3, Trees, RefreshCw, Search, ArrowRight } from "lucide-react";
 import { Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LabelList, ResponsiveContainer } from "recharts";
-import { extractForestName, forestNameFromFile, listForests, loadForest } from "./forests.js";
+import { DISTRICTS, extractForestName, forestNameFromFile, listForests, loadForest } from "./forests.js";
 import { askModel, ModelSettings } from "./model.jsx";
 import ProgressBar from "./ProgressBar.jsx";
 import { ForestWarnings } from "./ForestWarnings.jsx";
@@ -65,6 +65,13 @@ const templates = [
   }
 ];
 
+const DISTRICT_COLORS = {
+  1: { icon: 'text-green-600', tile: 'bg-green-50 border-green-200 enabled:hover:border-green-500', active: 'bg-green-700 border-green-700 text-white' },
+  3: { icon: 'text-sky-600', tile: 'bg-sky-50 border-sky-200 enabled:hover:border-sky-500', active: 'bg-sky-700 border-sky-700 text-white' },
+  4: { icon: 'text-amber-600', tile: 'bg-amber-50 border-amber-200 enabled:hover:border-amber-500', active: 'bg-amber-700 border-amber-700 text-white' },
+};
+const NO_DISTRICT_COLORS = { icon: 'text-gray-500', tile: 'bg-gray-50 border-gray-200 enabled:hover:border-gray-500', active: 'bg-gray-700 border-gray-700 text-white' };
+
 // The open forest is kept in the address (#stands_1407_fnl), so the browser's
 // back button returns to the forest list and a refresh stays on the same forest.
 const hashForPath = (path) => '#' + path.replace(/^json\//, '').replace(/\.json$/i, '');
@@ -90,6 +97,7 @@ export default function ForestInsightsAgent() {
   const [forestsLoading, setForestsLoading] = useState(true);
   const [forestsError, setForestsError] = useState('');
   const [search, setSearch] = useState('');
+  const [district, setDistrict] = useState(''); // '' = all
   const [listProgress, setListProgress] = useState(null);
   const [openForest, setOpenForest] = useState(forestInAddress); // '' = forest list
   const [loadedForest, setLoadedForest] = useState('');
@@ -144,7 +152,7 @@ export default function ForestInsightsAgent() {
     return () => controller.abort();
   }, [openForest]);
 
-  const visibleForests = forests.filter(f => f.label.includes(search.trim()));
+  const visibleForests = forests.filter(f => f.label.includes(search.trim()) && (!district || f.district === district));
 
   const applyJsonData = (data, fallbackName) => {
     setError('');
@@ -994,7 +1002,7 @@ export default function ForestInsightsAgent() {
             <h1 className="text-3xl font-bold text-gray-800">סוכן תובנות יערניות</h1>
           </div>
           <div className="flex items-center gap-3 mb-1">
-            <span className="bg-green-100 text-green-800 text-xs font-bold px-2 py-1 rounded-full">v2.4</span>
+            <span className="bg-green-100 text-green-800 text-xs font-bold px-2 py-1 rounded-full">v2.5</span>
             <span className="text-xs text-gray-400">עודכן לאחרונה: 24.12.2026</span>
           </div>
           <p className="text-gray-600">בחר יער וקבל תובנות מנוסחות, או שאל שאלה חופשית</p>
@@ -1019,6 +1027,22 @@ export default function ForestInsightsAgent() {
             </div>
           )}
 
+          {forests.length > 0 && (
+            <div role="group" aria-label="סינון לפי מרחב" className="flex flex-wrap gap-2 mb-3">
+              {[{ id: '', name: 'הכל' }, ...DISTRICTS].map(d => {
+                const colors = DISTRICT_COLORS[d.id] || NO_DISTRICT_COLORS;
+                const active = district === d.id;
+                return (
+                  <button key={d.id} onClick={() => setDistrict(d.id)} aria-pressed={active}
+                    className={`flex items-center gap-1.5 text-sm font-semibold rounded-full border-2 px-3 py-1 transition ${active ? colors.active : 'bg-white border-gray-200 text-gray-700 hover:border-gray-400'}`}>
+                    {d.id && <Trees className={`w-4 h-4 ${active ? '' : colors.icon}`} />}
+                    {d.name} ({forests.filter(f => !d.id || f.district === d.id).length})
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {forestLoading && (
             <ProgressBar value={forestProgress}
               label={`טוען את ${forests.find(f => hashForPath(f.path) === `#${openForest}`)?.label || forestNameFromFile(decodeForestName(openForest)) || 'היער'}`} />
@@ -1027,14 +1051,14 @@ export default function ForestInsightsAgent() {
           {!forestsLoading && forests.length === 0 && !forestsError && (
             <p className="text-sm text-gray-500">אין עדיין יערות. הוסף קובצי JSON לתיקייה forest_insights_app/json ב-GitHub, והם יופיעו כאן כעבור כדקה.</p>
           )}
-          {forests.length > 0 && visibleForests.length === 0 && <p className="text-sm text-gray-500">לא נמצא יער בשם הזה.</p>}
+          {forests.length > 0 && visibleForests.length === 0 && <p className="text-sm text-gray-500">{district ? 'לא נמצא יער מתאים במרחב שנבחר.' : 'לא נמצא יער בשם הזה.'}</p>}
 
           {forestsError && <p className="text-sm text-red-600 mb-3">⚠ {forestsError}</p>}
           <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
             {visibleForests.map(item => (
               <button key={item.path} onClick={() => { window.location.hash = hashForPath(item.path); }} disabled={forestLoading}
-                className="flex items-center gap-2 text-right text-sm font-medium rounded-lg px-3 py-2 border-2 border-transparent bg-gray-50 text-gray-700 enabled:hover:bg-green-50 disabled:opacity-50 transition">
-                <Trees className="w-4 h-4 text-green-600 shrink-0" />
+                className={`flex items-center gap-2 text-right text-sm font-medium rounded-lg px-3 py-2 border-2 text-gray-700 disabled:opacity-50 transition ${(DISTRICT_COLORS[item.district] || NO_DISTRICT_COLORS).tile}`}>
+                <Trees className={`w-4 h-4 shrink-0 ${(DISTRICT_COLORS[item.district] || NO_DISTRICT_COLORS).icon}`} />
                 <span className="min-w-0 break-words">{item.label}</span>
               </button>
             ))}

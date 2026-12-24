@@ -15,7 +15,8 @@ const NAME_SEARCH_LIMIT = 1024 * 1024;
 const PARALLEL_READS = 6;
 
 const forestNameByNumber = (no) => FOREST_NAMES[parseInt(no)] || '';
-export const forestNameFromFile = (fileName) => forestNameByNumber(/^stands_(\d+)(?!\d)/i.exec(fileName)?.[1]);
+const numberFromFile = (fileName) => /^stands_(\d{4})(?!\d)/i.exec(fileName)?.[1];
+export const forestNameFromFile = (fileName) => forestNameByNumber(numberFromFile(fileName));
 
 // FOR_NAM first, then FOR_NO looked up against FOREST_NAMES.
 export const extractForestName = (data) => {
@@ -23,6 +24,19 @@ export const extractForestName = (data) => {
     .map((f) => f?.attributes?.[field])
     .find((v) => v !== null && v !== undefined && v !== '');
   return firstValue('FOR_NAM') ?? forestNameByNumber(firstValue('FOR_NO'));
+};
+
+// The first digit of a forest number is its district.
+export const DISTRICTS = [
+  { id: '1', name: 'צפון' },
+  { id: '3', name: 'מרכז' },
+  { id: '4', name: 'דרום' },
+];
+
+// District id, or '' when neither the file name nor the forest name gives a number.
+const districtOf = ({ fileName, name }) => {
+  const no = numberFromFile(fileName) ?? Object.keys(FOREST_NAMES).find((n) => FOREST_NAMES[n] === name);
+  return DISTRICTS.find((d) => d.id === no?.[0])?.id ?? '';
 };
 
 const parseForest = (text) => {
@@ -76,7 +90,7 @@ const readForestName = async (path) => {
   return extractForestName(parseForest(text));
 };
 
-// [{ path, name, label }] sorted by label. `label` falls back to the file name
+// [{ path, name, label, district }] sorted by label. `label` falls back to the file name
 // when no forest name is found, and includes it when two files share a forest.
 // onProgress gets a 0-1 fraction, and only when some files have to be opened.
 export const listForests = async (onProgress) => {
@@ -99,7 +113,7 @@ export const listForests = async (onProgress) => {
   return forests
     .map((f) => {
       const isDuplicate = forests.some((o) => o !== f && o.name === f.name);
-      return { ...f, label: !f.name ? f.fileName : isDuplicate ? `${f.name} (${f.fileName})` : f.name };
+      return { ...f, district: districtOf(f), label: !f.name ? f.fileName : isDuplicate ? `${f.name} (${f.fileName})` : f.name };
     })
     .sort((a, b) => a.label.localeCompare(b.label, 'he'));
 };
