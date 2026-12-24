@@ -67,7 +67,12 @@ const templates = [
   }
 ];
 
-export default function ForestInsightsAgent() {
+// `host` is passed only by the GitHub Pages build (forest_insights_app/source/main.jsx).
+// Inside Claude there is no host, and the app behaves as the original artifact did.
+//   host.askModel(promptText)  answers a free-text question
+//   host.ModelSettings         component for entering the user's own API key
+//   host.maxLibraryFileMB      file size limit of the per-browser library
+export default function ForestInsightsAgent({ host } = {}) {
   const [view, setView] = useState('report'); // 'report' (default/main) or 'advanced' (free-text side tab)
   const [jsonData, setJsonData] = useState(null);
   const [fileName, setFileName] = useState('');
@@ -92,7 +97,11 @@ export default function ForestInsightsAgent() {
   const [bulkResults, setBulkResults] = useState([]);
 
   const LIB_PREFIX = 'file:';
-  const MAX_LIBRARY_FILE_BYTES = 4.5 * 1024 * 1024;
+  const maxLibraryFileMB = host?.maxLibraryFileMB ?? 4.5;
+  const MAX_LIBRARY_FILE_BYTES = maxLibraryFileMB * 1024 * 1024;
+  const libraryLabel = host ? 'הספרייה בדפדפן זה' : 'הספרייה המשותפת';
+  const inLibraryLabel = host ? 'בספרייה בדפדפן זה' : 'בספרייה המשותפת';
+  const toLibraryLabel = host ? 'לספרייה בדפדפן זה' : 'לספרייה המשותפת';
   const sanitizeKey = (s) => (s || 'יער')
     .replace(/\.json$/i, '')
     .replace(/['"\\/]/g, '')
@@ -188,17 +197,17 @@ export default function ForestInsightsAgent() {
     try {
       const serialized = JSON.stringify(jsonData);
       if (serialized.length > MAX_LIBRARY_FILE_BYTES) {
-        setLibraryError('הקובץ גדול מדי לשמירה בספרייה (מעל כ-4.5MB).');
+        setLibraryError(`הקובץ גדול מדי לשמירה בספרייה (מעל כ-${maxLibraryFileMB}MB).`);
         return;
       }
       const baseName = forestName || fileName.replace(/\.json$/i, '') || 'יער';
       const key = LIB_PREFIX + sanitizeKey(baseName);
       const result = await window.storage.set(key, serialized, true);
       if (!result) throw new Error('empty result');
-      setSavedNotice(`נשמר בספרייה המשותפת כ"${keyToDisplayName(key)}"`);
+      setSavedNotice(`נשמר ${inLibraryLabel} כ"${keyToDisplayName(key)}"`);
       refreshLibrary();
     } catch (err) {
-      setLibraryError('שגיאה בשמירה לספרייה המשותפת.');
+      setLibraryError(`שגיאה בשמירה ${toLibraryLabel}.`);
     } finally {
       setSavingToLibrary(false);
     }
@@ -231,7 +240,7 @@ export default function ForestInsightsAgent() {
         const data = JSON.parse(text);
         const serialized = JSON.stringify(data);
         if (serialized.length > MAX_LIBRARY_FILE_BYTES) {
-          entry = { name: file.name, status: 'error', message: 'גדול מדי (מעל כ-4.5MB)' };
+          entry = { name: file.name, status: 'error', message: `גדול מדי (מעל כ-${maxLibraryFileMB}MB)` };
         } else {
           const baseName = extractForestName(data) || file.name.replace(/\.json$/i, '') || 'יער';
           const key = LIB_PREFIX + sanitizeKey(baseName);
@@ -820,6 +829,7 @@ export default function ForestInsightsAgent() {
   ].join('\n');
 
   const callAPI = async (promptText) => {
+    if (host?.askModel) return host.askModel(promptText);
     const res = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1091,7 +1101,7 @@ export default function ForestInsightsAgent() {
           {savingToLibrary
             ? <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-green-700"></div>
             : <Save className="w-3.5 h-3.5" />}
-          שמור לספרייה המשותפת
+          שמור {toLibraryLabel}
         </button>
       </div>
       <div className="grid grid-cols-2 gap-4 text-sm">
@@ -1133,7 +1143,7 @@ export default function ForestInsightsAgent() {
           {/* Shared file library */}
           <div className="mt-5 pt-5 border-t border-gray-100">
             <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
-              <p className="text-sm font-semibold text-gray-700 flex items-center gap-2"><Library className="w-4 h-4" />או בחר מהספרייה המשותפת</p>
+              <p className="text-sm font-semibold text-gray-700 flex items-center gap-2"><Library className="w-4 h-4" />או בחר מתוך {libraryLabel}</p>
               <div className="flex items-center gap-3">
                 <label className={`flex items-center gap-1.5 text-xs font-semibold text-green-700 hover:text-green-900 border border-green-300 hover:bg-green-100 rounded-full px-3 py-1.5 transition cursor-pointer ${bulkUploading ? 'opacity-50 pointer-events-none' : ''}`}>
                   {bulkUploading
@@ -1177,7 +1187,7 @@ export default function ForestInsightsAgent() {
               <p className="text-sm text-gray-400">טוען רשימת קבצים...</p>
             )}
             {!libraryLoading && libraryFiles.length === 0 && !libraryError && (
-              <p className="text-sm text-gray-400">אין עדיין קבצים בספרייה המשותפת. העלה קובץ ושמור אותו כאן לשימוש חוזר.</p>
+              <p className="text-sm text-gray-400">אין עדיין קבצים {inLibraryLabel}. העלה קובץ ושמור אותו כאן לשימוש חוזר.</p>
             )}
             {libraryFiles.length > 0 && (
               <div className="space-y-1.5 max-h-56 overflow-y-auto">
@@ -1196,7 +1206,7 @@ export default function ForestInsightsAgent() {
                         <button onClick={() => setDeleteConfirmKey(null)} className="text-gray-400 hover:text-gray-600">בטל</button>
                       </span>
                     ) : (
-                      <button onClick={() => setDeleteConfirmKey(item.key)} title="מחק מהספרייה המשותפת"
+                      <button onClick={() => setDeleteConfirmKey(item.key)} title={`מחק מתוך ${libraryLabel}`}
                         className="text-gray-300 hover:text-red-500 transition shrink-0 ms-2">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1206,7 +1216,9 @@ export default function ForestInsightsAgent() {
               </div>
             )}
             {libraryError && <p className="text-xs text-red-600 mt-2">⚠ {libraryError}</p>}
-            <p className="text-xs text-gray-400 mt-3">קבצים בספרייה המשותפת גלויים וניתנים למחיקה על ידי כל מי שפותח את הארטיפקט הזה.</p>
+            <p className="text-xs text-gray-400 mt-3">{host
+              ? 'הקבצים נשמרים רק בדפדפן הזה, במחשב הזה. הם אינם מועלים לשרת, ומשתמשים אחרים באתר אינם רואים אותם.'
+              : 'קבצים בספרייה המשותפת גלויים וניתנים למחיקה על ידי כל מי שפותח את הארטיפקט הזה.'}</p>
           </div>
         </div>
 
@@ -1275,6 +1287,7 @@ export default function ForestInsightsAgent() {
               {view === 'advanced' && (
                 <div className="pt-2">
                   <p className="text-gray-500 text-sm mb-4">מצב צדדי לשאלה חופשית שלא נענית באחת מהתבניות הקבועות</p>
+                  {host?.ModelSettings && <host.ModelSettings />}
                   <textarea
                     className="w-full p-4 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition text-right resize-none"
                     rows="4" placeholder="כתוב שאלה או בחר תבנית מוכנה מטה..."
