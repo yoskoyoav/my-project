@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect } from "react";
-import { Upload, Sparkles, FileJson, TrendingUp, Copy, Check, AlertTriangle, BarChart3, Library, Trash2, RefreshCw, Save } from "lucide-react";
+import { Sparkles, TrendingUp, Copy, Check, AlertTriangle, BarChart3, Trees, RefreshCw, Search } from "lucide-react";
 import { Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LabelList, ResponsiveContainer } from "recharts";
+import { extractForestName, listForests, loadForest } from "./forests.js";
+import { askModel, ModelSettings } from "./model.jsx";
 
 // A wider, more distinguishable hue set for multi-category charts (pie, CoverType bars) —
 // an all-green palette reads fine for two or three slices but gets hard to tell
@@ -12,12 +14,6 @@ const SPECIES_BLUES = ['#0c4a6e', '#0369a1', '#0284c7', '#0ea5e9', '#38bdf8', '#
 const TWO_TONE = ['#16a34a', '#f59e0b'];
 const TOOLTIP_STYLE = { borderRadius: 10, border: '1px solid #e5e7eb', boxShadow: '0 4px 12px rgba(0,0,0,0.08)', fontSize: 12, padding: '8px 12px' };
 const AXIS_TICK = { fontSize: 11, fill: '#4b5563' };
-
-const FOREST_NAMES = {
-  4240:"אופקים",4201:"אורים",4371:"אילת",4105:"איתן",4106:"אמציה",4110:"ארז",3101:"אשדוד",4255:"אשל הנשיא",4301:"אשלים",3110:"באר טוביה",4335:"באר שבע",4273:"בארי",4233:"בית קמה",4203:"גבולות",4115:"גברעם",3205:"גוברין",4204:"גילת",4102:"דבירה",4129:"דודאים",4183:"דורות",4302:"דימונה",4321:"המכתש הגדול",4361:"המכתש הקטן",4185:"חולות אשקלון",4206:"חולות חלוצה",4327:"חולות עגור",4350:"חירן",4103:"חלץ",4139:"חסה",4369:"חצבה",4334:"חצרון",4212:"חצרים",4216:"חשיף",4121:"יד מרדכי",4370:"יטבתה",4322:"ירוחם",4306:"יתיר",4304:"יתיר צפון",4124:"כוכב",4213:"כיסופים",4315:"כסייפה",4123:"כרמון",4174:"כרמים",4128:"להב",4120:"לכיש",4119:"מאחז",4228:"מגן",4194:"מורן",4363:"מישור פארן",4307:"מיתר",4217:"מעון",4113:"מערב הר חברון",3202:"מראשה",4309:"משאבי שדה",4332:"משוש",4220:"משמר הנגב",4323:"נבטים",4209:"נחל אסף",4221:"נחל הבשור",4232:"נחל חנון",4211:"נחל עשן",4333:"ניצנה",4235:"נתיבות",4215:"סיירת שקד",4329:"עבדת",4338:"עומר",4314:"ערד",4324:"ערוער",4298:"פארק באר שבע",4143:"פלוגות",4205:"פתחת שלום",4272:"צוחר",4118:"קדמה",4114:"קוממיות",4116:"קרית גת",4316:"רביבים",4266:"רהט",4117:"רוחמה",4308:"רמון",4319:"רמת בקע",4325:"רמת חובב",4328:"רמת מטרד",4210:"רנן",4330:"שבטה",4150:"שדרות",4202:"שובל",4231:"שובלים",4208:"שוקדה",4154:"שחריה",4234:"תלמי בילו",4109:"תלמים",4365:"תמנע",
-  3403:"אום אל פחם",3103:"איילון",3147:"אילנות",3412:"אלונה",3401:"אליקים",3302:"אשתאול",3102:"בילו",3213:"ביתר",3105:"בן שמן",3189:"בנימין",3203:"בר גיורא",3106:"ברקת",3408:"גבעת עוז",3115:"גדרות",3133:"גזר",3402:"גלעד",3411:"דליה",3410:"הזורע",3311:"החמישה",3129:"הכח",3221:"הלה",3445:"הנדיב",3330:"הצופים",3303:"הקדושים",3301:"הראל",3111:"השרון",3409:"חדרה",3134:"חולדה",3119:"חורשים",3405:"חורשן",3414:"חן",3415:"חפר",3254:"חרובית",3350:"ירושלים",3232:"ישעי",3312:"כפירה",3416:"מגידו",3406:"מגל",3116:"מודיעין",3229:"מטע",3404:"מי עמי",3413:"מנשה",3417:"מצר",3224:"משואה",3421:"משמר העמק",3310:"נווה אילן",3218:"נחושה",3113:"נחשון",3108:"נען",3139:"נתניה",3320:"סטף",3201:"עדולם",3429:"עין השופט",3418:"עירון",3321:"עמינדב",3208:"עציון",3142:"פארק איילון",3109:"פולג",3407:"פרדס חנה",3146:"צור נתן",3216:"צלפון",3209:"צפית",3233:"צרעה",3194:"קסם",3135:"רובין",3489:"שומרון דרום",3207:"שורק",
-  1324:"אביב",1204:"אודם",1262:"אורטל",1303:"אחיהוד",1304:"אילון",1259:"אלוני הבשן",1107:"אלונים",1307:"אלקוש",1208:"אמנון",1203:"ביריה",1116:"בית אורן",1318:"בית העמק",1441:"בית השיטה",1219:"בית ציידה",1482:"בית קשת",1412:"בית שאן",1104:"בלפור",1280:"בני יהודה",1404:"בקעת ארבל",1407:"בקעת יבניאל",1293:"בראון",1236:"ברעם",1449:"גבעת המורה",1205:"גדות גונן",1305:"גורן",1326:"גילון",1476:"גלבוע",1432:"גני חוגה",1215:"דלתון",1237:"החולה",1115:"היערנים",1365:"המפרץ",1355:"הר אחים",1210:"הר מירון",1322:"הר עצמון",1483:"הר תבור",1239:"הרי נפתלי",1110:"חוף הכרמל",1207:"חזון",1105:"חיפה",1306:"חניתה",1279:"חרוב",1291:"חרמונית",1417:"טבריה",1402:"טורען",1349:"יובלים",1311:"יחיעם",1313:"כברי",1272:"כמון",1102:"כפר החורש",1463:"כפר קיש",1223:"כרמיאל",1405:"לביא",1281:"לוטם",1268:"מבוא חמה",1202:"מורדות גולן",1481:"מורדות נצרת",1413:"מחולה",1229:"מחנה ירדן",1201:"מטולה",1211:"מירון",1255:"מלכיה",1406:"מנחמיה",1468:"מסד",1423:"מעוז חיים",1247:"מעלה גמלא",1333:"מעלות",1265:"מרום גולן",1250:"נבי יושע",1301:"נהריה",1117:"נחל חיק",1213:"נחל לימונים",1227:"נחל מיצר",1113:"נחל תות",1308:"נטועה",1111:"ניר עציון",1282:"נמרוד",1214:"סאסא",1435:"עין גב",1450:"עין דור",1414:"עין הנציב",1302:"עכו",1217:"עמיעד",1403:"עמק הירדן",1101:"עמק יזרעאל",1270:"פארק הירדן",1410:"פוריה",1232:"פלגי מים",1254:"פקיעין",1309:"צונם",1103:"ציפורי",1266:"ציר המפלים",1209:"קדרים",1228:"קידמת צבי",1225:"קלע",1278:"קצרין",1364:"קריית אתא",1114:"קרן כרמל",1264:"קשת",1319:"ראש הנקרה",1112:"רכס החוף",1411:"רכס יבנאל",1221:"רכס כורזים",1408:"רכס ליבנים",1267:"רמות",1418:"רמות יששכר",1295:"רמת מגשימים",1218:"רמת רזים",1320:"שגב",1235:"שדה אליעזר",1321:"שומרה",1206:"שיפון",1323:"שכניה",1263:"שעל",1220:"שפר",1363:"שפרעם",1401:"תענך",1341:"תפן"
-};
 
 const templates = [
   {
@@ -67,15 +63,9 @@ const templates = [
   }
 ];
 
-// `host` is passed only by the GitHub Pages build (forest_insights_app/source/main.jsx).
-// Inside Claude there is no host, and the app behaves as the original artifact did.
-//   host.askModel(promptText)  answers a free-text question
-//   host.ModelSettings         component for entering the user's own API key
-//   host.maxLibraryFileMB      file size limit of the per-browser library
-export default function ForestInsightsAgent({ host } = {}) {
+export default function ForestInsightsAgent() {
   const [view, setView] = useState('report'); // 'report' (default/main) or 'advanced' (free-text side tab)
   const [jsonData, setJsonData] = useState(null);
-  const [fileName, setFileName] = useState('');
   const [forestName, setForestName] = useState('');
   const [fullAnalysis, setFullAnalysis] = useState(null);
   const [prompt, setPrompt] = useState('');
@@ -85,187 +75,54 @@ export default function ForestInsightsAgent({ host } = {}) {
   const [error, setError] = useState('');
   const [copiedIdx, setCopiedIdx] = useState(null);
 
-  // Shared file library (window.storage) — visible to everyone who opens this artifact.
-  const [libraryFiles, setLibraryFiles] = useState([]);
-  const [libraryLoading, setLibraryLoading] = useState(false);
-  const [libraryError, setLibraryError] = useState('');
-  const [loadingKey, setLoadingKey] = useState(null);
-  const [savingToLibrary, setSavingToLibrary] = useState(false);
-  const [savedNotice, setSavedNotice] = useState('');
-  const [deleteConfirmKey, setDeleteConfirmKey] = useState(null);
-  const [bulkUploading, setBulkUploading] = useState(false);
-  const [bulkResults, setBulkResults] = useState([]);
+  // Forests come from the JSON files in forest_insights_app/json (see forests.js).
+  const [forests, setForests] = useState([]);
+  const [forestsLoading, setForestsLoading] = useState(true);
+  const [forestsError, setForestsError] = useState('');
+  const [search, setSearch] = useState('');
+  const [selectedPath, setSelectedPath] = useState(null);
+  const [loadingPath, setLoadingPath] = useState(null);
 
-  const LIB_PREFIX = 'file:';
-  const maxLibraryFileMB = host?.maxLibraryFileMB ?? 4.5;
-  const MAX_LIBRARY_FILE_BYTES = maxLibraryFileMB * 1024 * 1024;
-  const libraryLabel = host ? 'הספרייה בדפדפן זה' : 'הספרייה המשותפת';
-  const inLibraryLabel = host ? 'בספרייה בדפדפן זה' : 'בספרייה המשותפת';
-  const toLibraryLabel = host ? 'לספרייה בדפדפן זה' : 'לספרייה המשותפת';
-  const sanitizeKey = (s) => (s || 'יער')
-    .replace(/\.json$/i, '')
-    .replace(/['"\\/]/g, '')
-    .replace(/\s+/g, '_')
-    .slice(0, 150) || 'יער';
-  const keyToDisplayName = (key) => key.slice(LIB_PREFIX.length).replace(/_/g, ' ');
-
-  const refreshLibrary = async () => {
-    setLibraryLoading(true);
-    setLibraryError('');
+  const refreshForests = async () => {
+    setForestsLoading(true);
+    setForestsError('');
     try {
-      const res = await window.storage.list(LIB_PREFIX, true);
-      const keys = res?.keys || [];
-      setLibraryFiles(keys.map(k => ({ key: k, displayName: keyToDisplayName(k) })).sort((a, b) => a.displayName.localeCompare(b.displayName, 'he')));
-    } catch (err) {
-      setLibraryError('שגיאה בטעינת רשימת הקבצים השמורים.');
+      setForests(await listForests());
+    } catch {
+      setForestsError('שגיאה בטעינת רשימת היערות. נסה לרענן.');
     } finally {
-      setLibraryLoading(false);
+      setForestsLoading(false);
     }
   };
 
-  useEffect(() => { refreshLibrary(); }, []);
+  useEffect(() => { refreshForests(); }, []);
 
-  // Shared by single-file apply, bulk library upload, and anywhere else that
-  // needs a forest's display name from raw feature data: FOR_NAM first, then
-  // FOR_NO looked up against FOREST_NAMES.
-  const extractForestName = (data) => {
-    const features = data.features || [];
-    for (let i = 0; i < features.length; i++) {
-      const val = features[i]?.attributes?.FOR_NAM;
-      if (val !== null && val !== undefined && val !== '') return val;
+  const selectForest = async (item) => {
+    setLoadingPath(item.path);
+    setForestsError('');
+    try {
+      applyJsonData(await loadForest(item.path), item.name);
+      setSelectedPath(item.path);
+    } catch (err) {
+      setForestsError(`לא ניתן לטעון את "${item.label}": ${err.message}`);
+    } finally {
+      setLoadingPath(null);
     }
-    for (let i = 0; i < features.length; i++) {
-      const no = features[i]?.attributes?.FOR_NO;
-      if (no !== null && no !== undefined && no !== '') return FOREST_NAMES[parseInt(no)] || '';
-    }
-    return '';
   };
 
-  // Shared by both "upload a file" and "load from the shared library" — parses
-  // once, then runs the same forest-name lookup and full analysis either way.
-  const applyJsonData = (data, displayName) => {
-    setFileName(displayName);
+  const visibleForests = forests.filter(f => f.label.includes(search.trim()));
+
+  const applyJsonData = (data, fallbackName) => {
     setError('');
     setForestName('');
     setFullAnalysis(null);
     setInsight('');
     setInsightNote(null);
-    setSavedNotice('');
     setJsonData(data);
     const features = data.features || [];
-    const name = extractForestName(data);
-    setForestName(name);
+    setForestName(extractForestName(data) || fallbackName);
     const allFieldsTrigger = 'covertype הרכב מינים תצורת צומח forestvegform primary_vegform שכבה ראשית השוואה primary_forestlayer קומת גובה primary_layercover actualagegroup density צפיפות מבנה health בריאות התנוונות פולשים';
     setFullAnalysis(analyzeLocally(features, allFieldsTrigger));
-  };
-
-  const handleFileUpload = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const data = JSON.parse(ev.target.result);
-        applyJsonData(data, file.name);
-      } catch {
-        setError('שגיאה בקריאת הקובץ. אנא ודא שזה קובץ JSON תקין.');
-        setJsonData(null);
-      }
-    };
-    reader.readAsText(file);
-  };
-
-  const loadFromLibrary = async (item) => {
-    setLoadingKey(item.key);
-    setLibraryError('');
-    try {
-      const res = await window.storage.get(item.key, true);
-      const data = JSON.parse(res.value);
-      applyJsonData(data, item.displayName + '.json');
-    } catch (err) {
-      setLibraryError(`שגיאה בטעינת "${item.displayName}" מהספרייה.`);
-    } finally {
-      setLoadingKey(null);
-    }
-  };
-
-  const saveToLibrary = async () => {
-    if (!jsonData) return;
-    setSavingToLibrary(true);
-    setLibraryError('');
-    setSavedNotice('');
-    try {
-      const serialized = JSON.stringify(jsonData);
-      if (serialized.length > MAX_LIBRARY_FILE_BYTES) {
-        setLibraryError(`הקובץ גדול מדי לשמירה בספרייה (מעל כ-${maxLibraryFileMB}MB).`);
-        return;
-      }
-      const baseName = forestName || fileName.replace(/\.json$/i, '') || 'יער';
-      const key = LIB_PREFIX + sanitizeKey(baseName);
-      const result = await window.storage.set(key, serialized, true);
-      if (!result) throw new Error('empty result');
-      setSavedNotice(`נשמר ${inLibraryLabel} כ"${keyToDisplayName(key)}"`);
-      refreshLibrary();
-    } catch (err) {
-      setLibraryError(`שגיאה בשמירה ${toLibraryLabel}.`);
-    } finally {
-      setSavingToLibrary(false);
-    }
-  };
-
-  const readFileAsText = (file) => new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (ev) => resolve(ev.target.result);
-    reader.onerror = () => reject(new Error('read failed'));
-    reader.readAsText(file);
-  });
-
-  // Bulk variant of saveToLibrary: takes several files straight from an
-  // <input multiple>, independent of whatever is currently loaded in the
-  // main "upload → analyze" flow (jsonData/fileName/forestName are untouched).
-  // Each file is read, parsed and saved to window.storage in turn — sequential
-  // rather than Promise.all, so storage calls aren't fired in a burst, and so
-  // results can be shown to the user as they land rather than all at once.
-  const handleBulkUpload = async (e) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = ''; // allow re-selecting the same file(s) again later
-    if (!files.length) return;
-    setBulkUploading(true);
-    setBulkResults(files.map(f => ({ name: f.name, status: 'pending' })));
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      let entry;
-      try {
-        const text = await readFileAsText(file);
-        const data = JSON.parse(text);
-        const serialized = JSON.stringify(data);
-        if (serialized.length > MAX_LIBRARY_FILE_BYTES) {
-          entry = { name: file.name, status: 'error', message: `גדול מדי (מעל כ-${maxLibraryFileMB}MB)` };
-        } else {
-          const baseName = extractForestName(data) || file.name.replace(/\.json$/i, '') || 'יער';
-          const key = LIB_PREFIX + sanitizeKey(baseName);
-          const result = await window.storage.set(key, serialized, true);
-          if (!result) throw new Error('empty result');
-          entry = { name: file.name, status: 'success', savedAs: keyToDisplayName(key) };
-        }
-      } catch (err) {
-        entry = { name: file.name, status: 'error', message: 'קובץ JSON לא תקין או שגיאת שמירה' };
-      }
-      setBulkResults(prev => prev.map((r, idx) => idx === i ? entry : r));
-    }
-    setBulkUploading(false);
-    refreshLibrary();
-  };
-
-  const deleteFromLibrary = async (item) => {
-    setLibraryError('');
-    try {
-      await window.storage.delete(item.key, true);
-      setDeleteConfirmKey(null);
-      refreshLibrary();
-    } catch (err) {
-      setLibraryError(`שגיאה במחיקת "${item.displayName}".`);
-    }
   };
 
   // Exact match, not substring: the previous substring check on 'אחר' was also
@@ -828,20 +685,8 @@ export default function ForestInsightsAgent({ host } = {}) {
     'החזר רק את התובנה הסופית, ללא הסברים או נתונים גולמיים.'
   ].join('\n');
 
-  const callAPI = async (promptText) => {
-    if (host?.askModel) return host.askModel(promptText);
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, messages: [{ role: 'user', content: promptText }] })
-    });
-    if (!res.ok) throw new Error('שגיאת שרת: ' + res.status);
-    const data = await res.json();
-    return data.content?.[0]?.text || '';
-  };
-
   const analyzeData = async () => {
-    if (!jsonData || !prompt) { setError('אנא העלה קובץ JSON וכתוב פרומפט'); return; }
+    if (!jsonData || !prompt) { setError('אנא בחר יער וכתוב שאלה'); return; }
     setLoading(true); setError('');
     try {
       const features = jsonData.features || [];
@@ -852,7 +697,7 @@ export default function ForestInsightsAgent({ host } = {}) {
       const matched = templates.find(t => t.rules === prompt);
       let text = (matched && BUILDERS[matched.id])
         ? BUILDERS[matched.id](analysis, forestName)
-        : await callAPI(buildPrompt(analysis, prompt));
+        : await askModel(buildPrompt(analysis, prompt));
       if (matched?.id === 'structure') text += ' ' + buildStructureVegInsight(analysis, forestName);
       setInsight(text);
       setInsightNote(
@@ -1096,20 +941,11 @@ export default function ForestInsightsAgent({ host } = {}) {
           <span className="text-lg">{forestName ? '🌲' : '❓'}</span>
           <span className={`font-bold text-lg ${forestName ? 'text-green-900' : 'text-gray-400'}`}>{forestName || 'שם יער לא נמצא'}</span>
         </div>
-        <button onClick={saveToLibrary} disabled={savingToLibrary}
-          className="flex items-center gap-1.5 text-xs font-semibold text-green-700 hover:text-green-900 border border-green-300 hover:bg-green-100 rounded-full px-3 py-1.5 transition disabled:opacity-50 shrink-0">
-          {savingToLibrary
-            ? <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-green-700"></div>
-            : <Save className="w-3.5 h-3.5" />}
-          שמור {toLibraryLabel}
-        </button>
       </div>
       <div className="grid grid-cols-2 gap-4 text-sm">
         <div className="bg-gray-50 p-3 rounded"><p className="text-gray-600">מספר עומדים</p><p className="text-2xl font-bold text-green-600">{jsonData.features?.length || 0}</p></div>
         <div className="bg-gray-50 p-3 rounded"><p className="text-gray-600">סך שטח (דונם)</p><p className="text-2xl font-bold text-green-600">{(jsonData.features?.reduce((s, f) => s + (f.attributes?.Dunam || 0), 0) || 0).toLocaleString('he-IL', { maximumFractionDigits: 0 })}</p></div>
       </div>
-      {savedNotice && <p className="text-xs text-green-700 mt-3">✓ {savedNotice}</p>}
-      {libraryError && <p className="text-xs text-red-600 mt-3">⚠ {libraryError}</p>}
     </div>
   );
 
@@ -1124,109 +960,51 @@ export default function ForestInsightsAgent({ host } = {}) {
             <h1 className="text-3xl font-bold text-gray-800">סוכן תובנות יערניות</h1>
           </div>
           <div className="flex items-center gap-3 mb-1">
-            <span className="bg-green-100 text-green-800 text-xs font-bold px-2 py-1 rounded-full">v2.2</span>
-            <span className="text-xs text-gray-400">עודכן לאחרונה: 15.09.2026</span>
+            <span className="bg-green-100 text-green-800 text-xs font-bold px-2 py-1 rounded-full">v2.3</span>
+            <span className="text-xs text-gray-400">עודכן לאחרונה: 24.12.2026</span>
           </div>
-          <p className="text-gray-600">העלה קובץ JSON, שאל שאלה, וקבל תובנה מנוסחת</p>
+          <p className="text-gray-600">בחר יער וקבל תובנות מנוסחות, או שאל שאלה חופשית</p>
         </div>
 
-        {/* File Upload */}
+        {/* Forest picker */}
         <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
-          <h2 className="text-xl font-semibold mb-4 flex items-center gap-2"><Upload className="w-5 h-5" />שלב 1: העלאת קובץ</h2>
-          <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-green-300 border-dashed rounded-lg cursor-pointer bg-green-50 hover:bg-green-100 transition">
-            <FileJson className="w-10 h-10 mb-2 text-green-500" />
-            <p className="text-sm text-gray-700"><span className="font-semibold">לחץ להעלאת קובץ JSON</span></p>
-            {fileName && <p className="text-xs text-green-600 font-medium mt-1">✓ {fileName}</p>}
-            <input type="file" className="hidden" accept=".json" onChange={handleFileUpload} />
-          </label>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold flex items-center gap-2"><Trees className="w-5 h-5" />שלב 1: בחירת יער</h2>
+            <button onClick={refreshForests} disabled={forestsLoading} title="רענן רשימה"
+              className="text-gray-400 hover:text-green-600 transition disabled:opacity-50">
+              <RefreshCw className={`w-4 h-4 ${forestsLoading ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
 
-          {/* Shared file library */}
-          <div className="mt-5 pt-5 border-t border-gray-100">
-            <div className="flex items-center justify-between mb-3 gap-3 flex-wrap">
-              <p className="text-sm font-semibold text-gray-700 flex items-center gap-2"><Library className="w-4 h-4" />או בחר מתוך {libraryLabel}</p>
-              <div className="flex items-center gap-3">
-                <label className={`flex items-center gap-1.5 text-xs font-semibold text-green-700 hover:text-green-900 border border-green-300 hover:bg-green-100 rounded-full px-3 py-1.5 transition cursor-pointer ${bulkUploading ? 'opacity-50 pointer-events-none' : ''}`}>
-                  {bulkUploading
-                    ? <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-green-700"></div>
-                    : <Upload className="w-3.5 h-3.5" />}
-                  טען קבצי JSON לספרייה
-                  <input type="file" multiple accept=".json" className="hidden" onChange={handleBulkUpload} disabled={bulkUploading} />
-                </label>
-                <button onClick={refreshLibrary} disabled={libraryLoading} title="רענן"
-                  className="text-gray-400 hover:text-green-600 transition disabled:opacity-50">
-                  <RefreshCw className={`w-4 h-4 ${libraryLoading ? 'animate-spin' : ''}`} />
-                </button>
-              </div>
+          {forests.length > 6 && (
+            <div className="relative mb-3">
+              <Search className="w-4 h-4 text-gray-400 absolute top-1/2 -translate-y-1/2 start-3" />
+              <input type="search" value={search} onChange={e => setSearch(e.target.value)}
+                placeholder="חיפוש יער..." aria-label="חיפוש יער"
+                className="w-full ps-9 pe-3 py-2 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition" />
             </div>
+          )}
 
-            {bulkResults.length > 0 && (
-              <div className="mb-4 bg-gray-50 border border-gray-200 rounded-lg p-3">
-                <p className="text-xs font-semibold text-gray-600 mb-1.5">
-                  העלאה מרובה: {bulkResults.filter(r => r.status === 'success').length}/{bulkResults.length} נשמרו בהצלחה
-                  {bulkUploading && <span className="text-gray-400"> (מעלה...)</span>}
-                </p>
-                <div className="space-y-1 max-h-40 overflow-y-auto">
-                  {bulkResults.map((r, i) => (
-                    <div key={i} className="flex items-center gap-2 text-xs">
-                      {r.status === 'pending' && <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-gray-400 shrink-0"></div>}
-                      {r.status === 'success' && <Check className="w-3.5 h-3.5 text-green-600 shrink-0" />}
-                      {r.status === 'error' && <AlertTriangle className="w-3.5 h-3.5 text-red-500 shrink-0" />}
-                      <span className="text-gray-700 truncate">{r.name}</span>
-                      {r.status === 'success' && <span className="text-gray-400 truncate">← {r.savedAs}</span>}
-                      {r.status === 'error' && <span className="text-red-500">{r.message}</span>}
-                    </div>
-                  ))}
-                </div>
-                {!bulkUploading && (
-                  <button onClick={() => setBulkResults([])} className="text-xs text-gray-400 hover:text-gray-600 mt-2">סגור</button>
-                )}
-              </div>
-            )}
+          {forestsLoading && forests.length === 0 && <p className="text-sm text-gray-400">טוען רשימת יערות...</p>}
+          {!forestsLoading && forests.length === 0 && !forestsError && (
+            <p className="text-sm text-gray-500">אין עדיין יערות. הוסף קובצי JSON לתיקייה forest_insights_app/json ב-GitHub, והם יופיעו כאן כעבור כדקה.</p>
+          )}
+          {forests.length > 0 && visibleForests.length === 0 && <p className="text-sm text-gray-500">לא נמצא יער בשם הזה.</p>}
 
-            {libraryLoading && libraryFiles.length === 0 && (
-              <p className="text-sm text-gray-400">טוען רשימת קבצים...</p>
-            )}
-            {!libraryLoading && libraryFiles.length === 0 && !libraryError && (
-              <p className="text-sm text-gray-400">אין עדיין קבצים {inLibraryLabel}. העלה קובץ ושמור אותו כאן לשימוש חוזר.</p>
-            )}
-            {libraryFiles.length > 0 && (
-              <div className="space-y-1.5 max-h-56 overflow-y-auto">
-                {libraryFiles.map(item => (
-                  <div key={item.key} className="flex items-center justify-between bg-gray-50 hover:bg-green-50 rounded-lg px-3 py-2 transition">
-                    <button onClick={() => loadFromLibrary(item)} disabled={loadingKey === item.key}
-                      className="flex items-center gap-2 text-sm text-gray-700 hover:text-green-800 font-medium flex-1 text-right disabled:opacity-50">
-                      {loadingKey === item.key
-                        ? <div className="animate-spin rounded-full h-3.5 w-3.5 border-b-2 border-green-600 shrink-0"></div>
-                        : <FileJson className="w-3.5 h-3.5 text-green-500 shrink-0" />}
-                      {item.displayName}
-                    </button>
-                    {deleteConfirmKey === item.key ? (
-                      <span className="flex items-center gap-2 text-xs shrink-0">
-                        <button onClick={() => deleteFromLibrary(item)} className="text-red-600 font-semibold hover:text-red-800">מחק</button>
-                        <button onClick={() => setDeleteConfirmKey(null)} className="text-gray-400 hover:text-gray-600">בטל</button>
-                      </span>
-                    ) : (
-                      <button onClick={() => setDeleteConfirmKey(item.key)} title={`מחק מתוך ${libraryLabel}`}
-                        className="text-gray-300 hover:text-red-500 transition shrink-0 ms-2">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-            {libraryError && <p className="text-xs text-red-600 mt-2">⚠ {libraryError}</p>}
-            <p className="text-xs text-gray-400 mt-3">{host
-              ? 'הקבצים נשמרים רק בדפדפן הזה, במחשב הזה. הם אינם מועלים לשרת, ומשתמשים אחרים באתר אינם רואים אותם.'
-              : 'קבצים בספרייה המשותפת גלויים וניתנים למחיקה על ידי כל מי שפותח את הארטיפקט הזה.'}</p>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-72 overflow-y-auto">
+            {visibleForests.map(item => (
+              <button key={item.path} onClick={() => selectForest(item)} disabled={loadingPath !== null}
+                aria-pressed={selectedPath === item.path}
+                className={`flex items-center gap-2 text-right text-sm font-medium rounded-lg px-3 py-2 border-2 transition ${selectedPath === item.path ? 'bg-green-100 border-green-500 text-green-900' : 'bg-gray-50 border-transparent text-gray-700 hover:bg-green-50'}`}>
+                {loadingPath === item.path
+                  ? <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-600 shrink-0"></div>
+                  : <Trees className="w-4 h-4 text-green-600 shrink-0" />}
+                <span className="min-w-0 break-words">{item.label}</span>
+              </button>
+            ))}
           </div>
+          {forestsError && <p className="text-sm text-red-600 mt-3">⚠ {forestsError}</p>}
         </div>
-
-        {error && !jsonData && (
-          <div className="mb-6 bg-red-50 border-2 border-red-200 rounded-xl p-4 text-red-700">
-            <p className="font-medium">⚠️ {error}</p>
-          </div>
-        )}
 
         {jsonData && (
           <>
@@ -1287,7 +1065,7 @@ export default function ForestInsightsAgent({ host } = {}) {
               {view === 'advanced' && (
                 <div className="pt-2">
                   <p className="text-gray-500 text-sm mb-4">מצב צדדי לשאלה חופשית שלא נענית באחת מהתבניות הקבועות</p>
-                  {host?.ModelSettings && <host.ModelSettings />}
+                  <ModelSettings />
                   <textarea
                     className="w-full p-4 border-2 border-gray-200 rounded-lg focus:border-green-500 focus:outline-none transition text-right resize-none"
                     rows="4" placeholder="כתוב שאלה או בחר תבנית מוכנה מטה..."
