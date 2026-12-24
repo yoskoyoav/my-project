@@ -3,6 +3,7 @@ import { Sparkles, TrendingUp, Copy, Check, AlertTriangle, BarChart3, Trees, Ref
 import { Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LabelList, ResponsiveContainer } from "recharts";
 import { extractForestName, listForests, loadForest } from "./forests.js";
 import { askModel, ModelSettings } from "./model.jsx";
+import { ForestWarnings } from "./ForestWarnings.jsx";
 
 // A wider, more distinguishable hue set for multi-category charts (pie, CoverType bars) —
 // an all-green palette reads fine for two or three slices but gets hard to tell
@@ -1009,6 +1010,7 @@ export default function ForestInsightsAgent() {
         {jsonData && (
           <>
             <FileInfoCard />
+            <ForestWarnings key={selectedPath} warnings={jsonData.warnings} />
 
             {/* Merged step 2+3: insights with their charts, main view */}
             <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
