@@ -7,3 +7,9 @@
 /* In RTL, SVG text-anchor flips and axis labels land on top of the bars.
    Hebrew inside each label still reads correctly. */
 .recharts-surface { direction: ltr; }
+
+.progress-unknown { animation: progress-unknown 1.2s ease-in-out infinite alternate; }
+@keyframes progress-unknown {
+  from { transform: translateX(0); }
+  to { transform: translateX(-200%); }
+}

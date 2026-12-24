@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect } from "react";
-import { Sparkles, TrendingUp, Copy, Check, AlertTriangle, BarChart3, Trees, RefreshCw, Search } from "lucide-react";
+import { Sparkles, TrendingUp, Copy, Check, AlertTriangle, BarChart3, Trees, RefreshCw, Search, ArrowRight } from "lucide-react";
 import { Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, LabelList, ResponsiveContainer } from "recharts";
-import { extractForestName, listForests, loadForest } from "./forests.js";
+import { extractForestName, forestNameFromFile, listForests, loadForest } from "./forests.js";
 import { askModel, ModelSettings } from "./model.jsx";
+import ProgressBar from "./ProgressBar.jsx";
 import { ForestWarnings } from "./ForestWarnings.jsx";
 
 // A wider, more distinguishable hue set for multi-category charts (pie, CoverType bars) —
@@ -64,6 +65,14 @@ const templates = [
   }
 ];
 
+// The open forest is kept in the address (#stands_1407_fnl), so the browser's
+// back button returns to the forest list and a refresh stays on the same forest.
+const hashForPath = (path) => '#' + path.replace(/^json\//, '').replace(/\.json$/i, '');
+const decodeForestName = (hash) => {
+  try { return decodeURIComponent(hash); } catch { return hash; }
+};
+const forestInAddress = () => window.location.hash.slice(1);
+
 export default function ForestInsightsAgent() {
   const [view, setView] = useState('report'); // 'report' (default/main) or 'advanced' (free-text side tab)
   const [jsonData, setJsonData] = useState(null);
@@ -81,14 +90,19 @@ export default function ForestInsightsAgent() {
   const [forestsLoading, setForestsLoading] = useState(true);
   const [forestsError, setForestsError] = useState('');
   const [search, setSearch] = useState('');
-  const [selectedPath, setSelectedPath] = useState(null);
-  const [loadingPath, setLoadingPath] = useState(null);
+  const [listProgress, setListProgress] = useState(null);
+  const [openForest, setOpenForest] = useState(forestInAddress); // '' = forest list
+  const [loadedForest, setLoadedForest] = useState('');
+  const [forestProgress, setForestProgress] = useState(null);
+  const showInsights = openForest !== '' && openForest === loadedForest;
+  const forestLoading = openForest !== '' && !showInsights;
 
   const refreshForests = async () => {
     setForestsLoading(true);
     setForestsError('');
+    setListProgress(null);
     try {
-      setForests(await listForests());
+      setForests(await listForests(setListProgress));
     } catch {
       setForestsError('שגיאה בטעינת רשימת היערות. נסה לרענן.');
     } finally {
@@ -98,18 +112,37 @@ export default function ForestInsightsAgent() {
 
   useEffect(() => { refreshForests(); }, []);
 
-  const selectForest = async (item) => {
-    setLoadingPath(item.path);
+  useEffect(() => {
+    const onHashChange = () => setOpenForest(forestInAddress());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => { window.scrollTo(0, 0); }, [openForest]);
+
+  useEffect(() => {
+    if (!forestLoading) return;
+    const controller = new AbortController();
+    const fileName = decodeForestName(openForest);
+    setForestProgress(null);
     setForestsError('');
-    try {
-      applyJsonData(await loadForest(item.path), item.name);
-      setSelectedPath(item.path);
-    } catch (err) {
-      setForestsError(`לא ניתן לטעון את "${item.label}": ${err.message}`);
-    } finally {
-      setLoadingPath(null);
-    }
-  };
+    (async () => {
+      try {
+        const data = await loadForest(`json/${openForest}.json`, { onProgress: setForestProgress, signal: controller.signal });
+        if (controller.signal.aborted) return;
+        applyJsonData(data, forestNameFromFile(fileName));
+        setView('report');
+        setSearch('');
+        setLoadedForest(openForest);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        setForestsError(`לא ניתן לטעון את "${forestNameFromFile(fileName) || fileName}": ${err.message}`);
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        setOpenForest('');
+      }
+    })();
+    return () => controller.abort();
+  }, [openForest]);
 
   const visibleForests = forests.filter(f => f.label.includes(search.trim()));
 
@@ -961,14 +994,14 @@ export default function ForestInsightsAgent() {
             <h1 className="text-3xl font-bold text-gray-800">סוכן תובנות יערניות</h1>
           </div>
           <div className="flex items-center gap-3 mb-1">
-            <span className="bg-green-100 text-green-800 text-xs font-bold px-2 py-1 rounded-full">v2.3</span>
+            <span className="bg-green-100 text-green-800 text-xs font-bold px-2 py-1 rounded-full">v2.4</span>
             <span className="text-xs text-gray-400">עודכן לאחרונה: 24.12.2026</span>
           </div>
           <p className="text-gray-600">בחר יער וקבל תובנות מנוסחות, או שאל שאלה חופשית</p>
         </div>
 
-        {/* Forest picker */}
-        <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+        {/* Screen 1: forest picker */}
+        {!showInsights && <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xl font-semibold flex items-center gap-2"><Trees className="w-5 h-5" />שלב 1: בחירת יער</h2>
             <button onClick={refreshForests} disabled={forestsLoading} title="רענן רשימה"
@@ -986,29 +1019,35 @@ export default function ForestInsightsAgent() {
             </div>
           )}
 
-          {forestsLoading && forests.length === 0 && <p className="text-sm text-gray-400">טוען רשימת יערות...</p>}
+          {forestLoading && (
+            <ProgressBar value={forestProgress}
+              label={`טוען את ${forests.find(f => hashForPath(f.path) === `#${openForest}`)?.label || forestNameFromFile(decodeForestName(openForest)) || 'היער'}`} />
+          )}
+          {!forestLoading && forestsLoading && forests.length === 0 && <ProgressBar value={listProgress} label="טוען רשימת יערות" />}
           {!forestsLoading && forests.length === 0 && !forestsError && (
             <p className="text-sm text-gray-500">אין עדיין יערות. הוסף קובצי JSON לתיקייה forest_insights_app/json ב-GitHub, והם יופיעו כאן כעבור כדקה.</p>
           )}
           {forests.length > 0 && visibleForests.length === 0 && <p className="text-sm text-gray-500">לא נמצא יער בשם הזה.</p>}
 
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-72 overflow-y-auto">
+          {forestsError && <p className="text-sm text-red-600 mb-3">⚠ {forestsError}</p>}
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
             {visibleForests.map(item => (
-              <button key={item.path} onClick={() => selectForest(item)} disabled={loadingPath !== null}
-                aria-pressed={selectedPath === item.path}
-                className={`flex items-center gap-2 text-right text-sm font-medium rounded-lg px-3 py-2 border-2 transition ${selectedPath === item.path ? 'bg-green-100 border-green-500 text-green-900' : 'bg-gray-50 border-transparent text-gray-700 hover:bg-green-50'}`}>
-                {loadingPath === item.path
-                  ? <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-green-600 shrink-0"></div>
-                  : <Trees className="w-4 h-4 text-green-600 shrink-0" />}
+              <button key={item.path} onClick={() => { window.location.hash = hashForPath(item.path); }} disabled={forestLoading}
+                className="flex items-center gap-2 text-right text-sm font-medium rounded-lg px-3 py-2 border-2 border-transparent bg-gray-50 text-gray-700 enabled:hover:bg-green-50 disabled:opacity-50 transition">
+                <Trees className="w-4 h-4 text-green-600 shrink-0" />
                 <span className="min-w-0 break-words">{item.label}</span>
               </button>
             ))}
           </div>
-          {forestsError && <p className="text-sm text-red-600 mt-3">⚠ {forestsError}</p>}
-        </div>
+        </div>}
 
-        {jsonData && (
+        {/* Screen 2: the chosen forest */}
+        {showInsights && (
           <>
+            <button onClick={() => { window.location.hash = ''; }}
+              className="mb-4 flex items-center gap-2 bg-white text-green-700 hover:text-green-900 font-semibold rounded-lg shadow px-4 py-2 transition">
+              <ArrowRight className="w-4 h-4" />בחירת יער אחר
+            </button>
             <FileInfoCard />
             <ForestWarnings warnings={jsonData.warnings} />
 
