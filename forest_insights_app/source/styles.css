@@ -1,0 +1,10 @@
+@import "tailwindcss";
+@source "../../ForestInsightsAgent.jsx";
+
+@layer base {
+  button:not(:disabled) { cursor: pointer; }
+}
+
+/* In RTL, SVG text-anchor flips and axis labels land on top of the bars.
+   Hebrew inside each label still reads correctly. */
+.recharts-surface { direction: ltr; }
