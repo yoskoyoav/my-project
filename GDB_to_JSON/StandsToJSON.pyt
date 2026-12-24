@@ -14,6 +14,8 @@ StandsToJSON.pyt - המרת שכבות העומדים מתוך תיקיית OneD
   3. כותבים רק את השדות שהאפליקציה קוראת, בלי הפוליגונים ובלי שמות עורכים.
   4. מתריעים על נתונים שיטעו את האפליקציה: שדות חסרים, שטח חסר או שטח
      (Dunam) שאינו תואם את הפוליגון. הנתונים עצמם אינם משתנים.
+  5. שומרים את ההתרעות של כל יער בקובץ שלו, תחת warnings, ואת כל ההתרעות
+     והשגיאות של ההרצה בקובץ conversion_report.json.
 """
 import json
 import os
@@ -40,10 +42,13 @@ NAME_FIELDS = ["FOR_NAM", "ForestName"]
 AREA_GAP_RATIO = 0.3
 AREA_GAP_DUNAM = 3
 MAX_IDS_IN_MESSAGE = 10
+# שם שאפליקציית התובנות מתעלמת ממנו ברשימת היערות (forest_insights_app/forests.json).
+REPORT_NAME = "conversion_report.json"
 
 
 class ForestError(Exception):
-    """בעיה שבגללה אי אפשר לייצא את היער."""
+    """בעיה שבגללה אי אפשר לייצא את היער. layer_name ידוע רק אם השכבה נמצאה."""
+    layer_name = None
 
 
 def is_blank(value):
@@ -66,6 +71,14 @@ def gdb_label(gdb, root):
     return os.path.basename(gdb) if gdb == root else os.path.relpath(gdb, root)
 
 
+def short_reason(err):
+    """סיבת הכשל בלי נתיבים. copytree מחזיר שגיאה נפרדת לכל קובץ ב-GDB."""
+    if isinstance(err, shutil.Error) and err.args and isinstance(err.args[0], list):
+        files = err.args[0]
+        return f"{len(files)} קבצים נכשלו: {files[0][2]}"
+    return getattr(err, "strerror", None) or str(err)
+
+
 def unzip_gdb(zip_path, temp_dir):
     """פורס ZIP ומחזיר את ה-GDB שבתוכו, גם אם קובצי ה-GDB נמצאים ישירות בשורש ה-ZIP."""
     target = os.path.join(temp_dir, "unzipped")
@@ -86,7 +99,8 @@ def copy_gdb(gdb, temp_dir):
         return shutil.copytree(gdb, os.path.join(temp_dir, "source.gdb"),
                                ignore=shutil.ignore_patterns("*.lock"))
     except (OSError, shutil.Error, zipfile.BadZipFile) as err:
-        raise ForestError(f"לא ניתן לקרוא את הקובץ. ודא ש-OneDrive פועל ושהסנכרון הסתיים. ({err})")
+        raise ForestError("לא ניתן לקרוא את הקובץ. ודא ש-OneDrive פועל ושהסנכרון הסתיים. "
+                          f"({short_reason(err)})")
 
 
 def find_stands_layer(gdb):
@@ -111,6 +125,19 @@ def id_list(ids):
     return text + (f" ועוד {len(ids) - MAX_IDS_IN_MESSAGE}" if len(ids) > MAX_IDS_IN_MESSAGE else "")
 
 
+def make_warning(kind, message, ids=()):
+    """התרעה ל-JSON, עם כל מספרי העומדים. בחלון הכלי מוצגים רק הראשונים."""
+    warning = {"type": kind, "message": message}
+    if ids:
+        warning["objectIds"] = list(ids)
+    return warning
+
+
+def warning_text(warning):
+    ids = warning.get("objectIds")
+    return warning["message"] + (f" OBJECTID: {id_list(ids)}" if ids else "")
+
+
 def read_stands(layer, forest_no):
     """(תוכן ה-JSON, רשימת אזהרות) של שכבת עומדים אחת."""
     actual = {f.name.lower(): f.name for f in arcpy.ListFields(layer)}
@@ -121,7 +148,8 @@ def read_stands(layer, forest_no):
     warnings = []
     missing = [f for f in INSIGHT_FIELDS if f.lower() not in actual]
     if missing:
-        warnings.append("שדות חסרים, והתובנות שלהם יהיו ריקות: " + ", ".join(missing))
+        warnings.append(make_warning(
+            "missing_fields", "שדות חסרים, והתובנות שלהם יהיו ריקות: " + ", ".join(missing)))
 
     fields = [f for f in REQUIRED_FIELDS + INSIGHT_FIELDS + OPTIONAL_FIELDS if f.lower() in actual]
     name_fields = [f for f in NAME_FIELDS if f.lower() in actual]
@@ -148,13 +176,15 @@ def read_stands(layer, forest_no):
     if not stands:
         raise ForestError("שכבת העומדים ריקה.")
     if no_area:
-        warnings.append(f"{len(no_area)} עומדים בלי שטח (Dunam), ולכן לא ייספרו. OBJECTID: {id_list(no_area)}")
+        warnings.append(make_warning(
+            "no_area", f"{len(no_area)} עומדים בלי שטח (Dunam), ולכן לא ייספרו.", no_area))
     if area_gap:
-        warnings.append(f"ב-{len(area_gap)} עומדים השטח בשדה Dunam אינו תואם את הפוליגון. OBJECTID: {id_list(area_gap)}")
+        warnings.append(make_warning(
+            "area_mismatch", f"ב-{len(area_gap)} עומדים השטח בשדה Dunam אינו תואם את הפוליגון.", area_gap))
 
     names = sorted(set(forest_names))
     if len(names) > 1:
-        warnings.append("נמצאו כמה שמות יער בשכבה: " + ", ".join(names))
+        warnings.append(make_warning("several_names", "נמצאו כמה שמות יער בשכבה: " + ", ".join(names)))
     # בלי שם, האפליקציה מזהה את היער לפי FOR_NO.
     if names:
         name = max(names, key=forest_names.count)
@@ -166,13 +196,26 @@ def convert_gdb(gdb):
     """(שם השכבה, תוכן ה-JSON, אזהרות) של GDB אחד."""
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp_dir:
         layer, layer_name, forest_no = find_stands_layer(copy_gdb(gdb, temp_dir))
-        data, warnings = read_stands(layer, forest_no)
+        try:
+            data, warnings = read_stands(layer, forest_no)
+        except ForestError as err:
+            err.layer_name = layer_name
+            raise
         return layer_name, data, warnings
 
 
+def write_json(path, data):
+    with open(path, "w", encoding="utf-8") as out:
+        json.dump(data, out, ensure_ascii=False, separators=(",", ":"))
+
+
 def export_forests(gdbs, root, out_dir):
-    """מייצא את כל ה-GDB ומחזיר (כמה יוצאו, כמה נכשלו)."""
-    results, failed = {}, 0
+    """מייצא את כל ה-GDB, כותב דוח ומחזיר (כמה יוצאו, כמה נכשלו)."""
+    results, exported, failed = {}, [], []
+
+    def fail(label, layer_name, message):
+        failed.append({"gdb": label, "layer": layer_name, "error": message})
+
     arcpy.SetProgressor("step", "קורא קובצי GDB...", 0, len(gdbs), 1)
     for gdb in gdbs:
         label = gdb_label(gdb, root)
@@ -181,29 +224,37 @@ def export_forests(gdbs, root, out_dir):
             layer_name, data, warnings = convert_gdb(gdb)
             results.setdefault(layer_name.lower(), []).append((label, layer_name, data, warnings))
         except (ForestError, RuntimeError, OSError) as err:
-            failed += 1
+            fail(label, getattr(err, "layer_name", None), str(err))
             arcpy.AddWarning(f"✗ {label}: {err}")
         arcpy.SetProgressorPosition()
     arcpy.ResetProgressor()
 
     os.makedirs(out_dir, exist_ok=True)
-    exported = 0
-    for copies in results.values():
+    for key, copies in results.items():
         # אותה שכבה בשני GDB (למשל גיבוי): לא מנחשים מי מהם העדכני.
         if len(copies) > 1:
-            failed += len(copies)
-            arcpy.AddWarning(f"✗ {copies[0][1]} נמצאת בכמה GDB. סמן רק אחד מהם ברשימה והרץ שוב: "
-                             + ", ".join(c[0] for c in copies))
+            message = (f"{copies[0][1]} נמצאת בכמה GDB. סמן רק אחד מהם ברשימה והרץ שוב: "
+                       + ", ".join(c[0] for c in copies))
+            arcpy.AddWarning(f"✗ {message}")
+            for label, layer_name, _, _ in copies:
+                fail(label, layer_name, message)
             continue
         label, layer_name, data, warnings = copies[0]
+        broken = [f["gdb"] for f in failed if f["layer"] and f["layer"].lower() == key]
+        if broken:
+            warnings.append(make_warning(
+                "other_copy_failed", f"הקובץ נוצר מ-{label}, כי הייצוא של אותו יער נכשל מ-"
+                + ", ".join(broken) + ". ודא שזו הגרסה הנכונה."))
         path = os.path.join(out_dir, f"{layer_name}.json")
-        with open(path, "w", encoding="utf-8") as out:
-            json.dump(data, out, ensure_ascii=False, separators=(",", ":"))
-        exported += 1
+        write_json(path, {**data, "warnings": warnings})
+        exported.append({"gdb": label, "layer": layer_name, "stands": len(data["features"]),
+                         "warnings": warnings})
         arcpy.AddMessage(f"✓ {label}: {len(data['features'])} עומדים ← {path}")
         for warning in warnings:
-            arcpy.AddWarning(f"   {layer_name}: {warning}")
-    return exported, failed
+            arcpy.AddWarning(f"   {layer_name}: {warning_text(warning)}")
+
+    write_json(os.path.join(out_dir, REPORT_NAME), {"exported": exported, "failed": failed})
+    return len(exported), len(failed)
 
 
 class Toolbox(object):
@@ -261,5 +312,6 @@ class StandsToJSON(object):
             return
         exported, failed = export_forests(gdbs, root, out_dir)
         arcpy.AddMessage(f"\nסיכום: יוצאו {exported} יערות, {failed} קובצי GDB לא יוצאו. תיקיית הפלט: {out_dir}")
+        arcpy.AddMessage(f"השגיאות והאזהרות נשמרו בקובץ {REPORT_NAME}")
         if not exported:
             arcpy.AddError("לא יוצא אף יער.")
