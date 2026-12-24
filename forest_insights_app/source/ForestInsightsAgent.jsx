@@ -5,6 +5,8 @@ import { DISTRICTS, extractForestName, forestNameFromFile, listForests, loadFore
 import { askModel, ModelSettings } from "./model.jsx";
 import ProgressBar from "./ProgressBar.jsx";
 import { ForestWarnings } from "./ForestWarnings.jsx";
+import LevelDonut from "./LevelDonut.jsx";
+import { analyzeHealth, buildDegenerationInsight, buildHarmInsight, buildHealthSummary, damageTypesNote, invasiveNote } from "./health.js";
 
 // A wider, more distinguishable hue set for multi-category charts (pie, CoverType bars) —
 // an all-green palette reads fine for two or three slices but gets hard to tell
@@ -61,7 +63,17 @@ const templates = [
   {
     id: 'health',
     name: 'מצב בריאות היער',
-    rules: 'בריאות היער - ניתוח מלא\n\nשדות:\n1. VitalForest_desc - סוג ההתנוונות\n2. DegenerationIndex - אחוז כיסוי ההתנוונות\n3. TreeHarmIndex - עצים פגועים (ערכים: זניח/מועט/בינוני/גבוה/גבוה מאוד)\n4. DeadTreesPercent - עצים מתים\n5. InvasiveSpecies / InvasiveSpeciesName / Invasive_desc - מינים פולשים\n\nפורמט התובנה הנדרש:\n"ב-{X}% מהיער נצפו התנוונויות בעיקר ב{VitalForest_desc} ובכיסוי {DegenerationIndex}. ב-{X}% מהיער נצפו עצים פגועים בעיקר בכיסוי {TreeHarmIndex}. האזורים בהם נצפו התנוונויות ובהם נצפו עצים פגועים הם חופפים {לרוב/חלקית}. ב-{N} עומדים דווח על הימצאות של מינים פולשים, הנפוצים בהם- {מין1} ו{מין2}."\n\nכללים:\n- אם degPct קרוב לשליש (25-40%) - "בשליש מהיער"\n- topDegSeverity = הערך הדומיננטי של VitalForest_desc לפי שטח\n- topHarmSeverity = הערך הדומיננטי של TreeHarmIndex לפי שטח\n- המילה הנכונה היא תמיד "בכיסוי" – אסור להשתמש ב"בעוצמה", "ברמה", "במדד" או כל מילה אחרת\n- overlapDesc - "לרוב" / "חלקית". אם null - השמט לחלוטין את משפט החפיפה\n- אם harmPct הוא 0 - כתוב "לא נצפו עצים פגועים ביער" והשמט את המשפט השני\n- שפה יחסית לאחוזים: מעל 70% = "רוב", 40-70% = "כמחצית", 25-40% = "כשליש", 60-70% = "כשני שלישים", 10-25% = "כרבע". אל תשתמש במספרים מדויקים עבור ערכים אלו\n- invasiveFociCount - מספר העומדים שדווח בהם על פולשים\n- אם אין מינים פולשים - השמט את המשפט האחרון\n- אסור בהחלט להוסיף מסקנה או פרשנות'
+    rules: 'סכם את בריאות היער לפי השדות DegenerationIndex, VitalForest_desc, TreeHarmIndex ו-InvasiveSpecies_desc.\n\nכללים:\n- התנוונות: אחוז השטח, המדדים הנפוצים, המדד הגבוה ביותר (מ-3% משטח היער) וסוגי ההתנוונות הנפוצים\n- עצים פגועים: אחוז השטח, המדדים הנפוצים והמדד הגבוה ביותר (מ-3% משטח היער)\n- ציין אם האזורים חופפים לרוב או חלקית\n- מינים פולשים: מספר העומדים שדווח בהם, גודל המוקד הנפוץ והמין הנפוץ ביותר\n- הערך "אין" פירושו שלא נמצא ממצא\n- אל תוסיף מסקנה או פרשנות'
+  },
+  {
+    id: 'harm',
+    name: 'מדד עצים פגועים',
+    rules: 'בריאות היער: נתח את שדה TreeHarmIndex וצור תובנה על מדד העצים הפגועים (עצים מתים, נטויים, שבורים או שרופים).\n\nכללים:\n- ציין את אחוז השטח שבו נצפו עצים פגועים ואת שני המדדים הנפוצים\n- הדגש את המדד הגבוה ביותר, אם הוא מגיע ל-3% משטח היער לפחות\n- ציין את סוגי הפגיעה הנפוצים, אם הם קיימים בנתונים\n- אל תוסיף מסקנה או פרשנות'
+  },
+  {
+    id: 'degeneration',
+    name: 'מדד התנוונות היער',
+    rules: 'בריאות היער: נתח את השדות DegenerationIndex ו-VitalForest_desc וצור תובנה על מדד התנוונות היער.\n\nכללים:\n- ציין את אחוז השטח שבו נצפו התנוונויות ואת שני המדדים הנפוצים\n- הדגש את המדד הגבוה ביותר, אם הוא מגיע ל-3% משטח היער לפחות\n- ציין את שני סוגי ההתנוונות הנפוצים ביותר\n- אל תוסיף מסקנה או פרשנות'
   }
 ];
 
@@ -430,62 +442,7 @@ export default function ForestInsightsAgent() {
     }
 
     if (lowerPrompt.includes('health') || lowerPrompt.includes('בריאות') || lowerPrompt.includes('התנוונות') || lowerPrompt.includes('פולשים')) {
-      const degStands = features.filter(f => { const di = f.attributes?.DegenerationIndex; const desc = f.attributes?.VitalForest_desc || ''; return (di && di > 0) || (desc && desc !== 'ללא' && desc !== '' && desc !== 'לא רלוונטי'); });
-      const degArea = degStands.reduce((s, f) => s + (f.attributes?.Dunam || 0), 0);
-      const degPct = totalArea > 0 ? Math.round((degArea / totalArea) * 100) : 0;
-
-      // FIX: VitalForest_desc (the *type* of degeneration) and DegenerationIndex
-      // (the *coverage* of it) are two different questions. The previous version
-      // merged them into a single "topDegSeverity" value, which is the root cause
-      // of the field mix-ups you were seeing. They're now tracked separately.
-      //
-      // VitalForest_desc values sometimes already carry a coverage-band suffix
-      // baked in, e.g. "גזעים דקים ביחס לגובה - בינוני (33%-10%)" — the same
-      // "בינוני (33%-10%)" band that DegenerationIndex reports separately. Left
-      // in place, that (a) duplicates the coverage clause in the sentence, and
-      // (b) splits votes for the same underlying type across near-duplicate
-      // strings whenever the coverage differs slightly between stands.
-      const stripCoverageSuffix = (s) => (s || '').replace(/\s-\s.+\(\d+%\s*-\s*\d+%\)\s*$/, '').trim();
-      const degTypeDist = {};
-      const degCoverageDist = {};
-      degStands.forEach(f => {
-        const desc = stripCoverageSuffix(f.attributes?.VitalForest_desc);
-        const di = f.attributes?.DegenerationIndex;
-        const a = f.attributes?.Dunam || 0;
-        if (desc && desc !== '' && desc !== 'לא רלוונטי') degTypeDist[desc] = (degTypeDist[desc] || 0) + a;
-        let covLabel = null;
-        if (di !== null && di !== undefined && di !== '' && di !== 'לא רלוונטי') {
-          covLabel = typeof di === 'number' ? (di <= 1 ? 'זניח' : di <= 2 ? 'בינוני' : di <= 3 ? 'גבוה' : 'גבוה מאוד') : di;
-        }
-        if (covLabel) degCoverageDist[covLabel] = (degCoverageDist[covLabel] || 0) + a;
-      });
-      const topDegType = Object.entries(degTypeDist).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-      const topDegCoverage = Object.entries(degCoverageDist).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-
-      const harmStands = features.filter(f => { const hi = f.attributes?.TreeHarmIndex; return hi && hi !== 'אין' && hi !== ''; });
-      const harmArea = harmStands.reduce((s, f) => s + (f.attributes?.Dunam || 0), 0);
-      const harmPct = totalArea > 0 ? Math.round((harmArea / totalArea) * 100) : 0;
-      const harmSev = {};
-      harmStands.forEach(f => { const hi = f.attributes?.TreeHarmIndex; const a = f.attributes?.Dunam || 0; if (hi) harmSev[hi] = (harmSev[hi] || 0) + a; });
-      const topHarmSeverity = Object.entries(harmSev).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-
-      const degIds = new Set(degStands.map(f => f.attributes?.OBJECTID ?? JSON.stringify(f.attributes)));
-      const harmIds = new Set(harmStands.map(f => f.attributes?.OBJECTID ?? JSON.stringify(f.attributes)));
-      const overlapArea = features.filter(f => { const id = f.attributes?.OBJECTID ?? JSON.stringify(f.attributes); return degIds.has(id) && harmIds.has(id); }).reduce((s, f) => s + (f.attributes?.Dunam || 0), 0);
-      const overlapPct = degArea > 0 ? Math.round((overlapArea / degArea) * 100) : 0;
-      const overlapDesc = overlapPct >= 70 ? 'לרוב' : overlapPct >= 40 ? 'חלקית' : null;
-
-      const invasiveFields = ['InvasiveSpecies','InvasiveSpeciesName','Invasive_desc','InvasiveSpecies_desc','invasive'];
-      const invasiveCounts = {};
-      let invasiveFociCount = 0;
-      features.forEach(f => {
-        let val = null;
-        for (const field of invasiveFields) { const v = f.attributes?.[field]; if (v && v !== '' && v !== 'ללא' && v !== 'לא רלוונטי') { val = v; break; } }
-        if (val) { invasiveFociCount++; String(val).split(/[,;/]/).map(s => s.trim()).filter(Boolean).forEach(sp => { invasiveCounts[sp] = (invasiveCounts[sp] || 0) + 1; }); }
-      });
-      const topInvasive = Object.entries(invasiveCounts).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, count]) => ({ name, count }));
-
-      res.healthMetrics = { degArea: Math.round(degArea), degPct, topDegType, topDegCoverage, harmArea: Math.round(harmArea), harmPct, topHarmSeverity, overlapArea: Math.round(overlapArea), overlapPct, overlapDesc, invasiveFociCount, topInvasive };
+      res.healthMetrics = analyzeHealth(features);
     }
 
     if (lowerPrompt.includes('ezorname') || lowerPrompt.includes('אזור')) {
@@ -667,32 +624,17 @@ export default function ForestInsightsAgent() {
     return s;
   };
 
-  const buildHealthInsight = (analysis, name) => {
-    const h = analysis.healthMetrics;
-    if (!h) return 'לא נמצאו נתוני בריאות יער מספקים בקובץ.';
-    const sentences = [];
-    if (h.degPct > 0) {
-      const typePart = h.topDegType ? `בעיקר ב${h.topDegType} ` : '';
-      const covPart = h.topDegCoverage ? `ובכיסוי ${h.topDegCoverage}` : '';
-      sentences.push((`ב${relPct(h.degPct)} ${miYaar(name)} נצפו התנוונויות ${typePart}${covPart}`).trim() + '.');
-    } else {
-      sentences.push(`לא נצפו סימני התנוונות ${inYaar(name)}.`);
-    }
-    if (h.harmPct > 0) {
-      sentences.push(`ב${relPct(h.harmPct)} ${miYaar(name)} נצפו עצים פגועים בעיקר בכיסוי ${h.topHarmSeverity}.`);
-      if (h.overlapDesc) sentences.push(`האזורים בהם נצפו התנוונויות ובהם נצפו עצים פגועים הם חופפים ${h.overlapDesc}.`);
-    } else {
-      sentences.push(`לא נצפו עצים פגועים ${inYaar(name)}.`);
-    }
-    if (h.invasiveFociCount > 0 && h.topInvasive?.length) {
-      const names = h.topInvasive.slice(0, 2).map(i => i.name);
-      const namesText = names.length === 2 ? `${names[0]} ו${names[1]}` : names[0];
-      sentences.push(`ב-${h.invasiveFociCount} עומדים דווח על הימצאות של מינים פולשים, הנפוצים בהם - ${namesText}.`);
-    }
-    return sentences.join(' ');
-  };
+  const NO_HEALTH_DATA = 'לא נמצאו נתוני בריאות יער מספקים בקובץ.';
+  const healthBuilder = (build) => (analysis) => analysis.healthMetrics ? build(analysis.healthMetrics) : NO_HEALTH_DATA;
 
-  const BUILDERS = { veg: buildVegInsight, vegform: buildVegFormDistInsight, compare: buildCompareInsight, layer: buildLayerInsight, layerCover: buildLayerCoverInsight, ageVeg: buildAgeVegInsight, density: buildDensityInsight, structure: buildStructureInsight, health: buildHealthInsight };
+  const BUILDERS = { veg: buildVegInsight, vegform: buildVegFormDistInsight, compare: buildCompareInsight, layer: buildLayerInsight, layerCover: buildLayerCoverInsight, ageVeg: buildAgeVegInsight, density: buildDensityInsight, structure: buildStructureInsight, health: healthBuilder(buildHealthSummary), harm: healthBuilder((h) => buildHarmInsight(h)), degeneration: healthBuilder((h) => buildDegenerationInsight(h)) };
+
+  const noteFor = (id, analysis) => {
+    if (id === 'ageVeg' && analysis.ageGroupVegForm) return ageVegNote(analysis.ageGroupVegForm.coveredPercentage);
+    if (id === 'health' && analysis.healthMetrics) return invasiveNote(analysis.healthMetrics);
+    if (id === 'harm' && analysis.healthMetrics) return damageTypesNote(analysis.healthMetrics);
+    return null;
+  };
 
   const buildPrompt = (analysis, userPrompt) => [
     '# Role',
@@ -742,10 +684,7 @@ export default function ForestInsightsAgent() {
         : await askModel(buildPrompt(analysis, prompt));
       if (matched?.id === 'structure') text += ' ' + buildStructureVegInsight(analysis, forestName);
       setInsight(text);
-      setInsightNote(
-        (matched?.id === 'ageVeg' && analysis.ageGroupVegForm) ? ageVegNote(analysis.ageGroupVegForm.coveredPercentage)
-        : null
-      );
+      setInsightNote(matched ? noteFor(matched.id, analysis) : null);
     } catch (err) { setError('שגיאה בניתוח: ' + err.message); }
     finally { setLoading(false); }
   };
@@ -759,8 +698,7 @@ export default function ForestInsightsAgent() {
       try {
         const analysis = analyzeLocally(features, t.rules);
         const text = BUILDERS[t.id] ? BUILDERS[t.id](analysis, forestName) : '';
-        const note = (t.id === 'ageVeg' && analysis.ageGroupVegForm) ? ageVegNote(analysis.ageGroupVegForm.coveredPercentage)
-          : null;
+        const note = noteFor(t.id, analysis);
         // The structure row also carries the structure×vegform cross-tab as a
         // second block, rendered below the chart instead of as its own row.
         const secondaryText = (t.id === 'structure') ? buildStructureVegInsight(analysis, forestName) : null;
@@ -804,12 +742,7 @@ export default function ForestInsightsAgent() {
       name: f.vegForm, 'כלל היער': f.percentage, 'שכבה ראשית': primaryMap[normalizeVegForm(f.vegForm)] ?? 0
     }));
 
-    const healthData = h ? [
-      { name: 'התנוונות', value: h.degPct },
-      { name: 'עצים פגועים', value: h.harmPct }
-    ] : [];
-
-    return { veg, cover, species, speciesChartData, speciesDetail, vegFormRaw, layers, layerCover, ageGroupVegForm, density, composition, h, healthData, compareData };
+    return { veg, cover, species, speciesChartData, speciesDetail, vegFormRaw, layers, layerCover, ageGroupVegForm, density, composition, h, compareData };
   }, [fullAnalysis]);
 
   const NoChartData = () => <p className="text-sm text-gray-400 flex items-center justify-center h-full py-8">אין נתונים גרפיים זמינים</p>;
@@ -837,7 +770,10 @@ export default function ForestInsightsAgent() {
         )}
         {d.speciesChartData.length > 0 && (
           <>
-            <p className="text-xs font-semibold text-gray-500">מיני עצים דומיננטיים (stringCoverType)</p>
+            <div>
+              <p className="text-xs font-semibold text-gray-500">מיני העצים לפי חלקם בשטח היער</p>
+              <p className="text-xs text-gray-400">חלקו של כל מין בהרכב העומד (מתוך 10), כפול שטח העומד</p>
+            </div>
             <ResponsiveContainer width="100%" height={190}>
               <BarChart data={d.speciesChartData} layout="vertical" margin={{ left: 10, right: 24 }}>
                 <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e5e7eb" />
@@ -954,27 +890,11 @@ export default function ForestInsightsAgent() {
         </BarChart>
       </ResponsiveContainer>
     ),
-    health: (d) => !d.h ? <NoChartData /> : (
-      <div>
-        <ResponsiveContainer width="100%" height={210}>
-          <BarChart data={d.healthData} margin={{ top: 16 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
-            <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#374151' }} axisLine={{ stroke: '#d1d5db' }} />
-            <YAxis unit="%" tick={AXIS_TICK} axisLine={{ stroke: '#d1d5db' }} />
-            <Tooltip formatter={(v) => `${v}%`} contentStyle={TOOLTIP_STYLE} />
-            <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-              <Cell fill="#d97706" />
-              <Cell fill="#dc2626" />
-              <LabelList dataKey="value" position="top" formatter={(v) => `${v}%`} style={{ fontSize: 11, fontWeight: 600, fill: '#374151' }} />
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-        {d.h.invasiveFociCount > 0 && (
-          <p className="text-xs text-gray-500 mt-2">מינים פולשים דווחו ב-{d.h.invasiveFociCount} עומדים</p>
-        )}
-      </div>
-    ),
+    harm: (d) => !d.h?.harm.levels.length ? <NoChartData /> : <LevelDonut levels={d.h.harm.levels} />,
+    degeneration: (d) => !d.h?.degeneration.levels.length ? <NoChartData /> : <LevelDonut levels={d.h.degeneration.levels} />,
   };
+
+  const totalDunam = (jsonData?.features || []).reduce((s, f) => s + (f.attributes?.Dunam || 0), 0);
 
   const FileInfoCard = () => jsonData && (
     <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
@@ -986,7 +906,7 @@ export default function ForestInsightsAgent() {
       </div>
       <div className="grid grid-cols-2 gap-4 text-sm">
         <div className="bg-gray-50 p-3 rounded"><p className="text-gray-600">מספר עומדים</p><p className="text-2xl font-bold text-green-600">{jsonData.features?.length || 0}</p></div>
-        <div className="bg-gray-50 p-3 rounded"><p className="text-gray-600">סך שטח (דונם)</p><p className="text-2xl font-bold text-green-600">{(jsonData.features?.reduce((s, f) => s + (f.attributes?.Dunam || 0), 0) || 0).toLocaleString('he-IL', { maximumFractionDigits: 0 })}</p></div>
+        <div className="bg-gray-50 p-3 rounded"><p className="text-gray-600">סך שטח (דונם)</p><p className="text-2xl font-bold text-green-600">{totalDunam.toLocaleString('he-IL', { maximumFractionDigits: 0 })}</p></div>
       </div>
     </div>
   );
@@ -1002,7 +922,7 @@ export default function ForestInsightsAgent() {
             <h1 className="text-3xl font-bold text-gray-800">סוכן תובנות יערניות</h1>
           </div>
           <div className="flex items-center gap-3 mb-1">
-            <span className="bg-green-100 text-green-800 text-xs font-bold px-2 py-1 rounded-full">v2.6</span>
+            <span className="bg-green-100 text-green-800 text-xs font-bold px-2 py-1 rounded-full">v2.7</span>
             <span className="text-xs text-gray-400">עודכן לאחרונה: 24.12.2026</span>
           </div>
           <p className="text-gray-600">בחר יער וקבל תובנות מנוסחות, או שאל שאלה חופשית</p>
@@ -1076,7 +996,15 @@ export default function ForestInsightsAgent() {
             <ForestWarnings warnings={jsonData.warnings} />
 
             {/* Merged step 2+3: insights with their charts, main view */}
-            <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
+            {totalDunam === 0 ? (
+              <div role="alert" className="bg-white rounded-xl shadow-lg p-6 mb-6 flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold text-gray-800">אין נתוני שטח ביער הזה, ולכן אי אפשר לחשב תובנות</p>
+                  <p className="text-sm text-gray-600 mt-1">כל האחוזים מחושבים לפי שטח העומדים (Dunam), והוא חסר בכל העומדים. כדי להשלים אותו, יש להמיר שוב את היער מה-GDB בכלי StandsToJSON.</p>
+                </div>
+              </div>
+            ) : <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
               <div className="flex items-center justify-between mb-1">
                 <h2 className="text-xl font-semibold flex items-center gap-2"><BarChart3 className="w-5 h-5" />שלב 2: תובנות מרכזיות</h2>
                 <button onClick={() => setView(view === 'report' ? 'advanced' : 'report')}
@@ -1087,7 +1015,7 @@ export default function ForestInsightsAgent() {
 
               {view === 'report' && (
                 <>
-                  <p className="text-gray-500 text-sm mb-4">כל תובנה מוצגת לצד הגרף שמבסס אותה, לבחינה חזותית מהירה</p>
+                  <p className="text-gray-500 text-sm mb-4">התובנות מוצגות לצד הגרפים שמבססים אותן, לבחינה חזותית מהירה</p>
                   <div className="space-y-4">
                     {reportResults.map((r, i) => (
                       <div key={i} className={`rounded-xl border-2 overflow-hidden ${r.error ? 'border-red-200' : 'border-green-200'}`}>
@@ -1111,14 +1039,16 @@ export default function ForestInsightsAgent() {
                             <p className="text-gray-800 leading-relaxed">{r.secondaryText}</p>
                           </div>
                         ) : (
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
+                          <div className={`grid grid-cols-1 gap-4 p-4 ${CHART_RENDERERS[r.id] ? 'md:grid-cols-2' : ''}`}>
                             <div>
                               <p className="text-gray-800 leading-relaxed">{r.text}</p>
                               {r.note && <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-1 mt-2 inline-block">⚠ {r.note}</p>}
                             </div>
-                            <div className="bg-gray-50 rounded-lg p-3">
-                              {chartData && CHART_RENDERERS[r.id] ? CHART_RENDERERS[r.id](chartData) : <NoChartData />}
-                            </div>
+                            {CHART_RENDERERS[r.id] && (
+                              <div className="bg-gray-50 rounded-lg p-3">
+                                {chartData ? CHART_RENDERERS[r.id](chartData) : <NoChartData />}
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
@@ -1161,7 +1091,7 @@ export default function ForestInsightsAgent() {
                   {error && <div className="mt-4 bg-red-50 border-2 border-red-200 rounded-xl p-4 text-red-700"><p className="font-medium">⚠️ {error}</p></div>}
                 </div>
               )}
-            </div>
+            </div>}
           </>
         )}
       </div>
