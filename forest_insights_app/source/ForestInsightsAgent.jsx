@@ -4,6 +4,7 @@ import { Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Labe
 import { extractForestName, forestNameFromFile, listForests, loadForest } from "./forests.js";
 import { askModel, ModelSettings } from "./model.jsx";
 import ProgressBar from "./ProgressBar.jsx";
+import { ForestWarnings } from "./ForestWarnings.jsx";
 
 // A wider, more distinguishable hue set for multi-category charts (pie, CoverType bars) —
 // an all-green palette reads fine for two or three slices but gets hard to tell
@@ -1048,6 +1049,7 @@ export default function ForestInsightsAgent() {
               <ArrowRight className="w-4 h-4" />בחירת יער אחר
             </button>
             <FileInfoCard />
+            <ForestWarnings warnings={jsonData.warnings} />
 
             {/* Merged step 2+3: insights with their charts, main view */}
             <div className="bg-white rounded-xl shadow-lg p-6 mb-6">
