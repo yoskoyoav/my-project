@@ -1,0 +1,685 @@
+{
+  "displayFieldName" : "",
+  "fieldAliases" : {
+    "OBJECTID" : "OBJECTID",
+    "forestName" : "שם היער",
+    "ageCategory" : "קבוצת גיל",
+    "FOREST_ORIGIN" : "FOREST_ORIGIN",
+    "TYPE_CODE" : "TYPE_CODE",
+    "stand_id" : "stand_id",
+    "GlobalID" : "GlobalID",
+    "CreationDate" : "CreationDate",
+    "Creator" : "Creator",
+    "EditDate" : "EditDate",
+    "Editor" : "Editor",
+    "done" : "done",
+    "Shape_Length" : "Shape_Length",
+    "Shape_Area" : "Shape_Area",
+    "SiteID" : "SiteID",
+    "MerhavName" : "שם מרחב",
+    "MerhavCode" : "קוד מרחב",
+    "Region" : "שם אזור",
+    "RegionCode" : "קוד אזור",
+    "GushName" : "גוש יערני",
+    "GushCode" : "קוד גוש יערני",
+    "FOR_NAM" : "שם יער",
+    "FOR_NO" : "מספר יער",
+    "HELKA" : "חלקה",
+    "STAND_NO" : "עומד",
+    "F_H_P" : "F_H_P",
+    "START_YEAR" : "שנת הקמה",
+    "lastYear" : "שנת נטיעה אחרונה",
+    "CoverTypeNameOld" : "הרכב מינים - ארכיון",
+    "COV_TYPE_OLD" : "קוד הרכב מינים - ארכיון",
+    "AgeGroup" : "תת קבוצת הגיל מחושבת",
+    "AreaDesignation" : "ייעוד שטח",
+    "RequiredVegForm" : "תצורת צומח רצויה",
+    "ManagementUnit" : "יחידת ממשק",
+    "Dunam" : "שטח בדונם",
+    "Date" : "תאריך סקר אחרון",
+    "SurveyorName" : "זיהוי סוקר",
+    "MappingComments" : "הערות למיפוי",
+    "PointVarianceIndex" : "מדד שונות הנקודות",
+    "CoverType" : "הרכב מינים",
+    "CoverTypeCode" : "הרכב מינים - קוד",
+    "stringCoverType" : "פירוט הרכב מינים",
+    "ForestVegForm" : "תצורת צומח יערנית",
+    "ForestAgeComposition" : "מבנה שכבות היער",
+    "ActualAgeGroup" : "תת קבוצת גיל בפועל",
+    "GeneralDensity" : "צפיפות כללית",
+    "relativeDensity" : "מדד צפיפות יחסית",
+    "totalCanopyCover" : "כיסוי צמרות כללי",
+    "StandDensity" : "צפיפות שכבה ראשית",
+    "primary_layerDesc" : "שכבה ראשית",
+    "primary_VegForm" : "תצורת צומח שכבה ראשית",
+    "primary_ForestLayer" : "קבוצת גובה שכבה ראשית",
+    "primary_LayerCover" : "כיסוי שכבה ראשית",
+    "secondary_layerDesc" : "שכבה משנית",
+    "secondary_VegForm" : "תצורת צומח שכבה משנית",
+    "secondary_ForestLayer" : "קבוצת גובה שכבה משנית",
+    "secondary_LayerCover" : "כיסוי שכבה משנית",
+    "TmiraForestVegForm" : "תצורת צומח בקבוצה תמירה",
+    "TmiraLayerCover" : "כיסוי צמרות בקבוצה תמירה",
+    "TmiraTreeSpCode" : "קוד מיני עצים עיקריים בקבוצה תמירה ",
+    "TmiraTreeSpNames" : "מיני עצים עיקריים בקבוצה תמירה",
+    "HighForestVegForm" : "תצורת צומח בקבוצה גבוהה",
+    "HighLayerCover" : "כיסוי צמרות בקבוצה גבוהה",
+    "HighTreeSpCode" : "קוד מיני עצים עיקריים בקבוצה גבוהה",
+    "HighTreeSpNames" : "מיני עצים עיקריים בקבוצה גבוהה",
+    "MidForestVegForm" : "תצורת צומח בקבוצה בינונית",
+    "MidLayerCover" : "כיסוי צמרות בקבוצה בינונית",
+    "MidTreeSpCode" : "קוד מיני עצים עיקריים בקבוצה בינונית ",
+    "MidTreeSpNames" : "מיני עצים עיקריים בקבוצה בינונית",
+    "PlantTypeCoverDistribut_desc" : "פירוט קומת הקרקע",
+    "GroundLevelFloorVegForm" : "תצורת צומח קומת הקרקע",
+    "SubTreeSpCode" : "קוד מיני עצים בקומת הקרקע",
+    "SubTreeSpNames" : "מיני עצים בקומת הקרקע",
+    "SpShrubNames" : "מיני שיחים ובני שיח בקומת הקרקע",
+    "ShrubSpGroundLayer" : "קוד מיני שיחים ובני שיח בקומת הקרקע",
+    "PresenceConifer" : "נוכחות מחטניים בקומת הקרקע",
+    "PresenceConiferType" : "סוג נוכחות מחטניים בקומת הקרקע",
+    "PresenceBroadLeaf" : "נוכחות רחבי עלים בקומת הקרקע",
+    "PresenceBroadLeafType" : "סוג נוכחות רחבי עלים בקומת הקרקע",
+    "ConvertForestIndex" : "מדד פוטנציאל הסבת יער\u00A0",
+    "DeadTreesPercent" : "עצים מתים",
+    "InclinedTreesPercent" : "עצים נטויים",
+    "BrokenTreesPercent" : "עצים שבורים",
+    "BrurntTreesPercent" : "עצים שרופים",
+    "TreeHarmIndex" : "מדד עצים פגועים",
+    "DegenerationIndex" : "מדד התנוונות היער",
+    "VitalForest_desc" : "תיאור התנוונות היער",
+    "InvasiveSpecies_desc" : "מינים פולשים",
+    "NaturalValues" : "ערכי טבע",
+    "NaturalValuesOther" : "ערכי טבע - אחר",
+    "RoadSidesConditions" : "מצב צידי דרכים",
+    "RoadSidesConditionsOther" : "מצב צידי דרכים - אחר",
+    "LimitedAccessibilityType" : "בעיית גישה לשטח",
+    "LimitedAccessibilityTypeOther" : "בעית גישה לשטח - אחר",
+    "ForestHazards" : "מפגעים ביער",
+    "ForestHazardsOther" : "מפגעים ביער - אחר",
+    "GeneralImpression" : "התרשמות כללית ממצב היער",
+    "Comments" : "הערות"
+  },
+  "geometryType" : "esriGeometryPolygon",
+  "spatialReference" : {
+    "wkid" : 4326,
+    "latestWkid" : 4326
+  },
+  "fields" : [
+    {
+      "name" : "OBJECTID",
+      "type" : "esriFieldTypeOID",
+      "alias" : "OBJECTID"
+    },
+    {
+      "name" : "forestName",
+      "type" : "esriFieldTypeString",
+      "alias" : "שם היער",
+      "length" : 255
+    },
+    {
+      "name" : "ageCategory",
+      "type" : "esriFieldTypeString",
+      "alias" : "קבוצת גיל",
+      "length" : 120
+    },
+    {
+      "name" : "FOREST_ORIGIN",
+      "type" : "esriFieldTypeSmallInteger",
+      "alias" : "FOREST_ORIGIN"
+    },
+    {
+      "name" : "TYPE_CODE",
+      "type" : "esriFieldTypeSmallInteger",
+      "alias" : "TYPE_CODE"
+    },
+    {
+      "name" : "stand_id",
+      "type" : "esriFieldTypeDouble",
+      "alias" : "stand_id"
+    },
+    {
+      "name" : "GlobalID",
+      "type" : "esriFieldTypeGlobalID",
+      "alias" : "GlobalID",
+      "length" : 38
+    },
+    {
+      "name" : "CreationDate",
+      "type" : "esriFieldTypeDate",
+      "alias" : "CreationDate",
+      "length" : 8
+    },
+    {
+      "name" : "Creator",
+      "type" : "esriFieldTypeString",
+      "alias" : "Creator",
+      "length" : 128
+    },
+    {
+      "name" : "EditDate",
+      "type" : "esriFieldTypeDate",
+      "alias" : "EditDate",
+      "length" : 8
+    },
+    {
+      "name" : "Editor",
+      "type" : "esriFieldTypeString",
+      "alias" : "Editor",
+      "length" : 128
+    },
+    {
+      "name" : "done",
+      "type" : "esriFieldTypeSmallInteger",
+      "alias" : "done"
+    },
+    {
+      "name" : "Shape_Length",
+      "type" : "esriFieldTypeDouble",
+      "alias" : "Shape_Length"
+    },
+    {
+      "name" : "Shape_Area",
+      "type" : "esriFieldTypeDouble",
+      "alias" : "Shape_Area"
+    },
+    {
+      "name" : "SiteID",
+      "type" : "esriFieldTypeString",
+      "alias" : "SiteID",
+      "length" : 255
+    },
+    {
+      "name" : "MerhavName",
+      "type" : "esriFieldTypeString",
+      "alias" : "שם מרחב",
+      "length" : 50
+    },
+    {
+      "name" : "MerhavCode",
+      "type" : "esriFieldTypeString",
+      "alias" : "קוד מרחב",
+      "length" : 255
+    },
+    {
+      "name" : "Region",
+      "type" : "esriFieldTypeString",
+      "alias" : "שם אזור",
+      "length" : 50
+    },
+    {
+      "name" : "RegionCode",
+      "type" : "esriFieldTypeString",
+      "alias" : "קוד אזור",
+      "length" : 50
+    },
+    {
+      "name" : "GushName",
+      "type" : "esriFieldTypeString",
+      "alias" : "גוש יערני",
+      "length" : 50
+    },
+    {
+      "name" : "GushCode",
+      "type" : "esriFieldTypeString",
+      "alias" : "קוד גוש יערני",
+      "length" : 50
+    },
+    {
+      "name" : "FOR_NAM",
+      "type" : "esriFieldTypeString",
+      "alias" : "שם יער",
+      "length" : 50
+    },
+    {
+      "name" : "FOR_NO",
+      "type" : "esriFieldTypeSmallInteger",
+      "alias" : "מספר יער"
+    },
+    {
+      "name" : "HELKA",
+      "type" : "esriFieldTypeSmallInteger",
+      "alias" : "חלקה"
+    },
+    {
+      "name" : "STAND_NO",
+      "type" : "esriFieldTypeSmallInteger",
+      "alias" : "עומד"
+    },
+    {
+      "name" : "F_H_P",
+      "type" : "esriFieldTypeString",
+      "alias" : "F_H_P",
+      "length" : 50
+    },
+    {
+      "name" : "START_YEAR",
+      "type" : "esriFieldTypeSmallInteger",
+      "alias" : "שנת הקמה"
+    },
+    {
+      "name" : "lastYear",
+      "type" : "esriFieldTypeSmallInteger",
+      "alias" : "שנת נטיעה אחרונה"
+    },
+    {
+      "name" : "CoverTypeNameOld",
+      "type" : "esriFieldTypeString",
+      "alias" : "הרכב מינים - ארכיון",
+      "length" : 255
+    },
+    {
+      "name" : "COV_TYPE_OLD",
+      "type" : "esriFieldTypeSmallInteger",
+      "alias" : "קוד הרכב מינים - ארכיון"
+    },
+    {
+      "name" : "AgeGroup",
+      "type" : "esriFieldTypeString",
+      "alias" : "תת קבוצת הגיל מחושבת",
+      "length" : 50
+    },
+    {
+      "name" : "AreaDesignation",
+      "type" : "esriFieldTypeString",
+      "alias" : "ייעוד שטח",
+      "length" : 50
+    },
+    {
+      "name" : "RequiredVegForm",
+      "type" : "esriFieldTypeString",
+      "alias" : "תצורת צומח רצויה",
+      "length" : 50
+    },
+    {
+      "name" : "ManagementUnit",
+      "type" : "esriFieldTypeString",
+      "alias" : "יחידת ממשק",
+      "length" : 50
+    },
+    {
+      "name" : "Dunam",
+      "type" : "esriFieldTypeSingle",
+      "alias" : "שטח בדונם"
+    },
+    {
+      "name" : "Date",
+      "type" : "esriFieldTypeDate",
+      "alias" : "תאריך סקר אחרון",
+      "length" : 8
+    },
+    {
+      "name" : "SurveyorName",
+      "type" : "esriFieldTypeString",
+      "alias" : "זיהוי סוקר",
+      "length" : 50
+    },
+    {
+      "name" : "MappingComments",
+      "type" : "esriFieldTypeString",
+      "alias" : "הערות למיפוי",
+      "length" : 255
+    },
+    {
+      "name" : "PointVarianceIndex",
+      "type" : "esriFieldTypeString",
+      "alias" : "מדד שונות הנקודות",
+      "length" : 255
+    },
+    {
+      "name" : "CoverType",
+      "type" : "esriFieldTypeString",
+      "alias" : "הרכב מינים",
+      "length" : 50
+    },
+    {
+      "name" : "CoverTypeCode",
+      "type" : "esriFieldTypeString",
+      "alias" : "הרכב מינים - קוד",
+      "length" : 50
+    },
+    {
+      "name" : "stringCoverType",
+      "type" : "esriFieldTypeString",
+      "alias" : "פירוט הרכב מינים",
+      "length" : 255
+    },
+    {
+      "name" : "ForestVegForm",
+      "type" : "esriFieldTypeString",
+      "alias" : "תצורת צומח יערנית",
+      "length" : 50
+    },
+    {
+      "name" : "ForestAgeComposition",
+      "type" : "esriFieldTypeString",
+      "alias" : "מבנה שכבות היער",
+      "length" : 50
+    },
+    {
+      "name" : "ActualAgeGroup",
+      "type" : "esriFieldTypeString",
+      "alias" : "תת קבוצת גיל בפועל",
+      "length" : 50
+    },
+    {
+      "name" : "GeneralDensity",
+      "type" : "esriFieldTypeString",
+      "alias" : "צפיפות כללית",
+      "length" : 50
+    },
+    {
+      "name" : "relativeDensity",
+      "type" : "esriFieldTypeString",
+      "alias" : "מדד צפיפות יחסית",
+      "length" : 150
+    },
+    {
+      "name" : "totalCanopyCover",
+      "type" : "esriFieldTypeString",
+      "alias" : "כיסוי צמרות כללי",
+      "length" : 50
+    },
+    {
+      "name" : "StandDensity",
+      "type" : "esriFieldTypeString",
+      "alias" : "צפיפות שכבה ראשית",
+      "length" : 50
+    },
+    {
+      "name" : "primary_layerDesc",
+      "type" : "esriFieldTypeString",
+      "alias" : "שכבה ראשית",
+      "length" : 255
+    },
+    {
+      "name" : "primary_VegForm",
+      "type" : "esriFieldTypeString",
+      "alias" : "תצורת צומח שכבה ראשית",
+      "length" : 50
+    },
+    {
+      "name" : "primary_ForestLayer",
+      "type" : "esriFieldTypeString",
+      "alias" : "קבוצת גובה שכבה ראשית",
+      "length" : 50
+    },
+    {
+      "name" : "primary_LayerCover",
+      "type" : "esriFieldTypeString",
+      "alias" : "כיסוי שכבה ראשית",
+      "length" : 50
+    },
+    {
+      "name" : "secondary_layerDesc",
+      "type" : "esriFieldTypeString",
+      "alias" : "שכבה משנית",
+      "length" : 255
+    },
+    {
+      "name" : "secondary_VegForm",
+      "type" : "esriFieldTypeString",
+      "alias" : "תצורת צומח שכבה משנית",
+      "length" : 50
+    },
+    {
+      "name" : "secondary_ForestLayer",
+      "type" : "esriFieldTypeString",
+      "alias" : "קבוצת גובה שכבה משנית",
+      "length" : 50
+    },
+    {
+      "name" : "secondary_LayerCover",
+      "type" : "esriFieldTypeString",
+      "alias" : "כיסוי שכבה משנית",
+      "length" : 50
+    },
+    {
+      "name" : "TmiraForestVegForm",
+      "type" : "esriFieldTypeString",
+      "alias" : "תצורת צומח בקבוצה תמירה",
+      "length" : 50
+    },
+    {
+      "name" : "TmiraLayerCover",
+      "type" : "esriFieldTypeString",
+      "alias" : "כיסוי צמרות בקבוצה תמירה",
+      "length" : 50
+    },
+    {
+      "name" : "TmiraTreeSpCode",
+      "type" : "esriFieldTypeString",
+      "alias" : "קוד מיני עצים עיקריים בקבוצה תמירה ",
+      "length" : 255
+    },
+    {
+      "name" : "TmiraTreeSpNames",
+      "type" : "esriFieldTypeString",
+      "alias" : "מיני עצים עיקריים בקבוצה תמירה",
+      "length" : 255
+    },
+    {
+      "name" : "HighForestVegForm",
+      "type" : "esriFieldTypeString",
+      "alias" : "תצורת צומח בקבוצה גבוהה",
+      "length" : 50
+    },
+    {
+      "name" : "HighLayerCover",
+      "type" : "esriFieldTypeString",
+      "alias" : "כיסוי צמרות בקבוצה גבוהה",
+      "length" : 50
+    },
+    {
+      "name" : "HighTreeSpCode",
+      "type" : "esriFieldTypeString",
+      "alias" : "קוד מיני עצים עיקריים בקבוצה גבוהה",
+      "length" : 255
+    },
+    {
+      "name" : "HighTreeSpNames",
+      "type" : "esriFieldTypeString",
+      "alias" : "מיני עצים עיקריים בקבוצה גבוהה",
+      "length" : 255
+    },
+    {
+      "name" : "MidForestVegForm",
+      "type" : "esriFieldTypeString",
+      "alias" : "תצורת צומח בקבוצה בינונית",
+      "length" : 50
+    },
+    {
+      "name" : "MidLayerCover",
+      "type" : "esriFieldTypeString",
+      "alias" : "כיסוי צמרות בקבוצה בינונית",
+      "length" : 50
+    },
+    {
+      "name" : "MidTreeSpCode",
+      "type" : "esriFieldTypeString",
+      "alias" : "קוד מיני עצים עיקריים בקבוצה בינונית ",
+      "length" : 255
+    },
+    {
+      "name" : "MidTreeSpNames",
+      "type" : "esriFieldTypeString",
+      "alias" : "מיני עצים עיקריים בקבוצה בינונית",
+      "length" : 255
+    },
+    {
+      "name" : "PlantTypeCoverDistribut_desc",
+      "type" : "esriFieldTypeString",
+      "alias" : "פירוט קומת הקרקע",
+      "length" : 255
+    },
+    {
+      "name" : "GroundLevelFloorVegForm",
+      "type" : "esriFieldTypeString",
+      "alias" : "תצורת צומח קומת הקרקע",
+      "length" : 50
+    },
+    {
+      "name" : "SubTreeSpCode",
+      "type" : "esriFieldTypeString",
+      "alias" : "קוד מיני עצים בקומת הקרקע",
+      "length" : 255
+    },
+    {
+      "name" : "SubTreeSpNames",
+      "type" : "esriFieldTypeString",
+      "alias" : "מיני עצים בקומת הקרקע",
+      "length" : 255
+    },
+    {
+      "name" : "SpShrubNames",
+      "type" : "esriFieldTypeString",
+      "alias" : "מיני שיחים ובני שיח בקומת הקרקע",
+      "length" : 255
+    },
+    {
+      "name" : "ShrubSpGroundLayer",
+      "type" : "esriFieldTypeString",
+      "alias" : "קוד מיני שיחים ובני שיח בקומת הקרקע",
+      "length" : 255
+    },
+    {
+      "name" : "PresenceConifer",
+      "type" : "esriFieldTypeString",
+      "alias" : "נוכחות מחטניים בקומת הקרקע",
+      "length" : 50
+    },
+    {
+      "name" : "PresenceConiferType",
+      "type" : "esriFieldTypeString",
+      "alias" : "סוג נוכחות מחטניים בקומת הקרקע",
+      "length" : 50
+    },
+    {
+      "name" : "PresenceBroadLeaf",
+      "type" : "esriFieldTypeString",
+      "alias" : "נוכחות רחבי עלים בקומת הקרקע",
+      "length" : 50
+    },
+    {
+      "name" : "PresenceBroadLeafType",
+      "type" : "esriFieldTypeString",
+      "alias" : "סוג נוכחות רחבי עלים בקומת הקרקע",
+      "length" : 50
+    },
+    {
+      "name" : "ConvertForestIndex",
+      "type" : "esriFieldTypeString",
+      "alias" : "מדד פוטנציאל הסבת יער\u00A0",
+      "length" : 255
+    },
+    {
+      "name" : "DeadTreesPercent",
+      "type" : "esriFieldTypeString",
+      "alias" : "עצים מתים",
+      "length" : 50
+    },
+    {
+      "name" : "InclinedTreesPercent",
+      "type" : "esriFieldTypeString",
+      "alias" : "עצים נטויים",
+      "length" : 50
+    },
+    {
+      "name" : "BrokenTreesPercent",
+      "type" : "esriFieldTypeString",
+      "alias" : "עצים שבורים",
+      "length" : 50
+    },
+    {
+      "name" : "BrurntTreesPercent",
+      "type" : "esriFieldTypeString",
+      "alias" : "עצים שרופים",
+      "length" : 50
+    },
+    {
+      "name" : "TreeHarmIndex",
+      "type" : "esriFieldTypeString",
+      "alias" : "מדד עצים פגועים",
+      "length" : 50
+    },
+    {
+      "name" : "DegenerationIndex",
+      "type" : "esriFieldTypeString",
+      "alias" : "מדד התנוונות היער",
+      "length" : 50
+    },
+    {
+      "name" : "VitalForest_desc",
+      "type" : "esriFieldTypeString",
+      "alias" : "תיאור התנוונות היער",
+      "length" : 1000
+    },
+    {
+      "name" : "InvasiveSpecies_desc",
+      "type" : "esriFieldTypeString",
+      "alias" : "מינים פולשים",
+      "length" : 1000
+    },
+    {
+      "name" : "NaturalValues",
+      "type" : "esriFieldTypeString",
+      "alias" : "ערכי טבע",
+      "length" : 1000
+    },
+    {
+      "name" : "NaturalValuesOther",
+      "type" : "esriFieldTypeString",
+      "alias" : "ערכי טבע - אחר",
+      "length" : 255
+    },
+    {
+      "name" : "RoadSidesConditions",
+      "type" : "esriFieldTypeString",
+      "alias" : "מצב צידי דרכים",
+      "length" : 255
+    },
+    {
+      "name" : "RoadSidesConditionsOther",
+      "type" : "esriFieldTypeString",
+      "alias" : "מצב צידי דרכים - אחר",
+      "length" : 255
+    },
+    {
+      "name" : "LimitedAccessibilityType",
+      "type" : "esriFieldTypeString",
+      "alias" : "בעיית גישה לשטח",
+      "length" : 255
+    },
+    {
+      "name" : "LimitedAccessibilityTypeOther",
+      "type" : "esriFieldTypeString",
+      "alias" : "בעית גישה לשטח - אחר",
+      "length" : 255
+    },
+    {
+      "name" : "ForestHazards",
+      "type" : "esriFieldTypeString",
+      "alias" : "מפגעים ביער",
+      "length" : 255
+    },
+    {
+      "name" : "ForestHazardsOther",
+      "type" : "esriFieldTypeString",
+      "alias" : "מפגעים ביער - אחר",
+      "length" : 255
+    },
+    {
+      "name" : "GeneralImpression",
+      "type" : "esriFieldTypeString",
+      "alias" : "התרשמות כללית ממצב היער",
+      "length" : 255
+    },
+    {
+      "name" : "Comments",
+      "type" : "esriFieldTypeString",
+      "alias" : "הערות",
+      "length" : 10000
+    }
+  ],
+  "features" : [{"attributes":{"OBJECTID":297,"forestName":"קסם","ageCategory":"בוגר (41-50)","FOREST_ORIGIN":1,"TYPE_CODE":624,"stand_id":13294,"GlobalID":"{53EAE03A-6814-4B11-BA8B-F04D6A6C0FF5}","CreationDate":1712571546000,"Creator":"GabrielHaf","EditDate":1733045156000,"Editor":"INBALBEE","done":1,"Shape_Length":0.0046002566246612624,"Shape_Area":8.2091313892710484e-07,"SiteID":null,"MerhavName":null,"MerhavCode":null,"Region":null,"RegionCode":null,"GushName":null,"GushCode":null,"FOR_NAM":null,"FOR_NO":3194,"HELKA":1,"STAND_NO":105,"F_H_P":null,"START_YEAR":null,"lastYear":null,"CoverTypeNameOld":null,"COV_TYPE_OLD":2113,"AgeGroup":null,"AreaDesignation":null,"RequiredVegForm":null,"ManagementUnit":null,"Dunam":9,"Date":1722848400000,"SurveyorName":null,"MappingComments":null,"PointVarianceIndex":null,"CoverType":"איקליפטוס המקור","CoverTypeCode":"2113","stringCoverType":"איקליפטוס המקור - 10","ForestVegForm":"יער איקליפטוס","ForestAgeComposition":"דו שכבתי","ActualAgeGroup":"בוגר (51-60)","GeneralDensity":"21-40","relativeDensity":"מותאם או גבוה","totalCanopyCover":"בינוני (66%-33%)","StandDensity":"11-20","primary_layerDesc":"איקליפטוס תמיר פתוח (33%-10%)","primary_VegForm":"איקליפטוס","primary_ForestLayer":"תמירה","primary_LayerCover":"פתוח (33%-10%)","secondary_layerDesc":"איקליפטוס גבוה פתוח (33%-10%)","secondary_VegForm":"איקליפטוס","secondary_ForestLayer":"גבוהה","secondary_LayerCover":"פתוח (33%-10%)","TmiraForestVegForm":"איקליפטוס","TmiraLayerCover":"פתוח (33%-10%)","TmiraTreeSpCode":"2113","TmiraTreeSpNames":"איקליפטוס המקור","HighForestVegForm":"איקליפטוס","HighLayerCover":"פתוח (33%-10%)","HighTreeSpCode":"2113","HighTreeSpNames":"איקליפטוס המקור","MidForestVegForm":null,"MidLayerCover":"אין","MidTreeSpCode":"","MidTreeSpNames":"","PlantTypeCoverDistribut_desc":"צ.ג.נ - 0, עצ - 0, שיח - 0, ב.שיח - 0, עשב - 20, ל.כ - 60, מ.פ - 20","GroundLevelFloorVegForm":"עשבוני","SubTreeSpCode":"","SubTreeSpNames":"","SpShrubNames":"","ShrubSpGroundLayer":"","PresenceConifer":"אין","PresenceConiferType":null,"PresenceBroadLeaf":"אין","PresenceBroadLeafType":null,"ConvertForestIndex":null,"DeadTreesPercent":"זניח (3%-0%)","InclinedTreesPercent":"אין","BrokenTreesPercent":"אין","BrurntTreesPercent":"אין","TreeHarmIndex":"זניח (3%-0%)","DegenerationIndex":"גבוה (66%-33%)","VitalForest_desc":"גזעים דקים ביחס לגובה - גבוה (66%-33%), עיכוב בהתפתחות העצים - בינוני (33%-10%), ריבוי גזעים (באיקליפטוס, ר\"ע מינים מסוימים) - בינוני (33%-10%)","InvasiveSpecies_desc":null,"NaturalValues":"אין","NaturalValuesOther":null,"RoadSidesConditions":"תקין","RoadSidesConditionsOther":null,"LimitedAccessibilityType":"אין","LimitedAccessibilityTypeOther":null,"ForestHazards":"פסולת_ביניין,אחר","ForestHazardsOther":null,"GeneralImpression":null,"Comments":"~\u003e[invasive species]: Point objectid: 389. Invalid value: (קיקיון מצוי, מוקד בינוני)."},"geometry":{"rings":[[[34.961198015000036,32.110386881000068],[34.961191310000061,32.110353671000041],[34.961190177000049,32.110348090000059],[34.961171515000046,32.110257392000051],[34.961171964000073,32.110249209000074],[34.961178591000078,32.11014947700005],[34.96118047300007,32.110143077000032],[34.961182918000077,32.110135858000035],[34.96122405400007,32.110092637000037],[34.961236985000028,32.110079053000049],[34.96124380100008,32.110071892000065],[34.961248865000073,32.110066583000048],[34.961328784000045,32.109983137000029],[34.96133393000008,32.109977764000064],[34.961340461000077,32.109974181000041],[34.961461412000062,32.109907819000057],[34.961555249000071,32.109853332000057],[34.961577065000029,32.109823169000038],[34.961580581000078,32.109817969000062],[34.961585941000067,32.109810038000035],[34.961589048000064,32.109805440000059],[34.961590408000063,32.10979681200007],[34.961597811000047,32.109749864000037],[34.961598810000055,32.10974352900007],[34.961597157000028,32.109736004000069],[34.961602472000038,32.109720311000046],[34.961607122000032,32.109706579000033],[34.961470508000048,32.109504850000064],[34.961465678000025,32.109497708000049],[34.961450494000076,32.109475152000073],[34.961205159000031,32.109626452000043],[34.960967105000066,32.109773265000058],[34.960889474000055,32.109821139000076],[34.960798910000051,32.109876990000032],[34.960603137000078,32.109996126000055],[34.960561511000037,32.110021458000062],[34.960537035000073,32.110036353000055],[34.960426992000066,32.110058239000068],[34.960397003000026,32.110068813000055],[34.960318277000056,32.110090868000043],[34.960203976000059,32.110122889000024],[34.960167555000055,32.110133319000056],[34.960129361000043,32.110142149000069],[34.960098570000071,32.110143305000065],[34.960076987000036,32.110139638000078],[34.960065826000061,32.110141893000048],[34.960056107000071,32.110142216000042],[34.959947846000034,32.110182115000043],[34.959943422000038,32.11021727900004],[34.959970584000075,32.110240821000048],[34.95998327600006,32.110254387000055],[34.960022885000058,32.110296723000033],[34.960059733000037,32.110341744000038],[34.960083877000045,32.110371243000031],[34.96013726700005,32.11036964300007],[34.960145657000055,32.110369401000071],[34.960269781000079,32.110382259000062],[34.960328822000065,32.110367359000065],[34.960347501000058,32.110361667000063],[34.960384516000033,32.11038506500006],[34.960396269000057,32.110388801000056],[34.960410563000039,32.110393346000023],[34.960437809000041,32.110409126000036],[34.960534095000071,32.110696760000053],[34.960535737000043,32.110701668000047],[34.960588319000067,32.110680684000044],[34.960693482000067,32.110642244000076],[34.960701652000068,32.110639257000059],[34.960710173000052,32.110637117000067],[34.960880231000033,32.110595975000024],[34.960919561000026,32.110585179000054],[34.960971359000041,32.110570961000064],[34.960979766000037,32.110569999000063],[34.961034905000076,32.110550080000053],[34.961168601000054,32.110506562000069],[34.961225959000046,32.110487893000027],[34.961202356000058,32.110407770000052],[34.961201294000034,32.110402658000055],[34.961199896000039,32.110395925000034],[34.961198015000036,32.110386881000068]]]}},{"attributes":{"OBJECTID":300,"forestName":"קסם","ageCategory":"בוגר (41-50)","FOREST_ORIGIN":1,"TYPE_CODE":624,"stand_id":13284,"GlobalID":"{3B5CD6FE-CE4D-4612-9AAD-2928EAB5C4C7}","CreationDate":1712572076000,"Creator":"GabrielHaf","EditDate":1733045156000,"Editor":"INBALBEE","done":1,"Shape_Length":0.0059005869463637228,"Shape_Area":1.8873965211613842e-06,"SiteID":null,"MerhavName":null,"MerhavCode":null,"Region":null,"RegionCode":null,"GushName":null,"GushCode":null,"FOR_NAM":null,"FOR_NO":3194,"HELKA":1,"STAND_NO":104,"F_H_P":null,"START_YEAR":null,"lastYear":null,"CoverTypeNameOld":null,"COV_TYPE_OLD":1104,"AgeGroup":null,"AreaDesignation":null,"RequiredVegForm":null,"ManagementUnit":null,"Dunam":20,"Date":1722848400000,"SurveyorName":null,"MappingComments":null,"PointVarianceIndex":null,"CoverType":"אורן הצנובר (גלעין)","CoverTypeCode":"1104","stringCoverType":"אורן הצנובר (גלעין) - 10","ForestVegForm":"יער מחטני","ForestAgeComposition":"חד שכבתי","ActualAgeGroup":"בוגר (51-60)","GeneralDensity":"11-20","relativeDensity":"לא רלוונטי","totalCanopyCover":"בינוני (66%-33%)","StandDensity":"11-20","primary_layerDesc":"מחטני תמיר בינוני (66%-33%)","primary_VegForm":"מחטני","primary_ForestLayer":"תמירה","primary_LayerCover":"בינוני (66%-33%)","secondary_layerDesc":"עשבוני קומת קרקע פזור (10%-3%)","secondary_VegForm":"עשבוני","secondary_ForestLayer":"קומת קרקע","secondary_LayerCover":"פזור (10%-3%)","TmiraForestVegForm":"מחטני","TmiraLayerCover":"בינוני (66%-33%)","TmiraTreeSpCode":"1104","TmiraTreeSpNames":"אורן הצנובר (גלעין)","HighForestVegForm":null,"HighLayerCover":"אין","HighTreeSpCode":"","HighTreeSpNames":"","MidForestVegForm":null,"MidLayerCover":"אין","MidTreeSpCode":"","MidTreeSpNames":"","PlantTypeCoverDistribut_desc":"צ.ג.נ - 0, עצ - 0, שיח - 0, ב.שיח - 0, עשב - 10, ל.כ - 90, מ.פ - 0","GroundLevelFloorVegForm":"עשבוני","SubTreeSpCode":"","SubTreeSpNames":"","SpShrubNames":"","ShrubSpGroundLayer":"","PresenceConifer":"אין","PresenceConiferType":null,"PresenceBroadLeaf":"אין","PresenceBroadLeafType":null,"ConvertForestIndex":null,"DeadTreesPercent":"אין","InclinedTreesPercent":"אין","BrokenTreesPercent":"אין","BrurntTreesPercent":"אין","TreeHarmIndex":"אין","DegenerationIndex":"בינוני (33%-10%)","VitalForest_desc":"גזעים דקים ביחס לגובה - בינוני (33%-10%), עיכוב בהתפתחות העצים - מועט (10%-3%)","InvasiveSpecies_desc":"שיטה כחלחלה - מוקד קטן","NaturalValues":"אין","NaturalValuesOther":null,"RoadSidesConditions":"תקין","RoadSidesConditionsOther":null,"LimitedAccessibilityType":"אין","LimitedAccessibilityTypeOther":null,"ForestHazards":"אין","ForestHazardsOther":null,"GeneralImpression":null,"Comments":""},"geometry":{"rings":[[[34.959654685000032,32.112777307000044],[34.959725921000029,32.11273046000008],[34.95974207900008,32.112690862000079],[34.959756181000046,32.112656297000058],[34.959758453000063,32.112649205000025],[34.959765669000035,32.112557962000039],[34.959769408000057,32.112494436000077],[34.959771338000053,32.112461626000027],[34.95977582900008,32.112443357000075],[34.959798124000031,32.112352658000077],[34.959849287000054,32.112281596000059],[34.959899417000031,32.112231200000053],[34.95990863600008,32.112191805000066],[34.959868578000055,32.112169322000057],[34.959863449000068,32.112166001000048],[34.959831318000056,32.112143693000064],[34.959811284000068,32.112104871000042],[34.959804422000047,32.11205768800005],[34.959839982000062,32.111954148000052],[34.959872522000069,32.111899529000027],[34.959831959000041,32.111805755000034],[34.959797103000028,32.111639849000028],[34.959767628000066,32.111525975000063],[34.959756725000034,32.111461732000066],[34.959743625000044,32.111314646000039],[34.959750347000067,32.111271153000075],[34.959753522000028,32.111260721000065],[34.959784536000029,32.111169391000033],[34.959789153000031,32.111144290000027],[34.959798615000068,32.111122892000026],[34.959812140000054,32.111087546000078],[34.959757110000055,32.111042877000045],[34.959747819000029,32.111042337000072],[34.959504211000024,32.11102814000003],[34.959402533000059,32.111054765000063],[34.959325187000047,32.111066435000055],[34.959249698000065,32.111070271000074],[34.959024259000046,32.111307836000037],[34.958905878000053,32.111176405000037],[34.958875272000057,32.111183105000066],[34.958868678000044,32.111185764000027],[34.958861034000051,32.111188846000061],[34.958818203000078,32.111212574000035],[34.958810673000073,32.11121657800004],[34.958648991000075,32.111302564000027],[34.958532508000076,32.111364992000063],[34.958459177000066,32.111404295000057],[34.958453857000052,32.111407146000033],[34.958441145000052,32.111413997000056],[34.958521723000047,32.11159265200007],[34.958531750000077,32.111621228000047],[34.958541469000068,32.111640870000031],[34.958554437000032,32.111667073000035],[34.958583426000075,32.111716448000038],[34.958588078000048,32.111724283000058],[34.958602800000051,32.111738854000066],[34.958650891000048,32.111789156000043],[34.958660436000059,32.11192383100007],[34.958661617000075,32.111929056000065],[34.958663814000033,32.111938774000066],[34.95867209000005,32.112012035000078],[34.958672902000046,32.112019230000044],[34.958674020000046,32.112030333000064],[34.958686922000027,32.112158493000038],[34.958688296000048,32.112172135000037],[34.958716401000061,32.112358135000079],[34.958717895000063,32.112368022000055],[34.958741398000029,32.112523573000033],[34.958754823000049,32.112612426000055],[34.95878519200005,32.112737461000052],[34.95879227100005,32.112766604000058],[34.958803237000041,32.112811756000042],[34.958811372000071,32.112810797000066],[34.958819447000053,32.112809859000038],[34.95882548000003,32.112809157000072],[34.958871538000039,32.112803803000077],[34.958910038000056,32.11276710900006],[34.95901804500005,32.112765276000061],[34.959085308000056,32.112797761000024],[34.959122373000071,32.112777105000077],[34.959166852000067,32.112757139000053],[34.959217093000063,32.112734611000064],[34.959264368000049,32.11272991900006],[34.95929695600006,32.112788343000034],[34.95932313600008,32.112825534000024],[34.959487116000048,32.112835141000062],[34.959566755000026,32.112810861000071],[34.959654685000032,32.112777307000044]]]}},{"attributes":{"OBJECTID":364,"forestName":"קסם","ageCategory":"בוגר (41-50)","FOREST_ORIGIN":1,"TYPE_CODE":624,"stand_id":13287,"GlobalID":"{275CECBA-9F07-4B6B-B6D4-2E80404DB4CB}","CreationDate":1712572074000,"Creator":"GabrielHaf","EditDate":1733045156000,"Editor":"INBALBEE","done":1,"Shape_Length":0.0055197057706263047,"Shape_Area":1.6849998224392348e-06,"SiteID":null,"MerhavName":null,"MerhavCode":null,"Region":null,"RegionCode":null,"GushName":null,"GushCode":null,"FOR_NAM":null,"FOR_NO":3194,"HELKA":1,"STAND_NO":102,"F_H_P":null,"START_YEAR":1979,"lastYear":null,"CoverTypeNameOld":null,"COV_TYPE_OLD":null,"AgeGroup":null,"AreaDesignation":null,"RequiredVegForm":null,"ManagementUnit":null,"Dunam":18,"Date":null,"SurveyorName":null,"MappingComments":null,"PointVarianceIndex":null,"CoverType":"אקליפטוס המקור","CoverTypeCode":"2113","stringCoverType":"אקליפטוס המקור - 10","ForestVegForm":"יער איקליפטוס","ForestAgeComposition":"חד שכבתי","ActualAgeGroup":"בוגר (31-40)","GeneralDensity":"21-40","relativeDensity":"לא רלוונטי","totalCanopyCover":"גבוה (מעל 66%)","StandDensity":"21-40","primary_layerDesc":"איקליפטוס תמיר גבוה (מעל 66%)","primary_VegForm":"איקליפטוס","primary_ForestLayer":"תמירה","primary_LayerCover":"גבוה (מעל 66%)","secondary_layerDesc":"עשבוני קומת קרקע פזור (10%-3%)","secondary_VegForm":"עשבוני","secondary_ForestLayer":"קומת קרקע","secondary_LayerCover":"פזור (10%-3%)","TmiraForestVegForm":"אקליפטוס","TmiraLayerCover":"גבוה (מעל 66%)","TmiraTreeSpCode":"2113","TmiraTreeSpNames":"אקליפטוס המקור","HighForestVegForm":null,"HighLayerCover":null,"HighTreeSpCode":null,"HighTreeSpNames":null,"MidForestVegForm":null,"MidLayerCover":null,"MidTreeSpCode":null,"MidTreeSpNames":null,"PlantTypeCoverDistribut_desc":"צ.ג.נ - 0, עצ - 0, שיח - 0, ב.שיח - 0, עשב - 10, ל.כ - 90, מ.פ - 0","GroundLevelFloorVegForm":"עשבוני","SubTreeSpCode":null,"SubTreeSpNames":null,"SpShrubNames":null,"ShrubSpGroundLayer":null,"PresenceConifer":null,"PresenceConiferType":null,"PresenceBroadLeaf":null,"PresenceBroadLeafType":null,"ConvertForestIndex":null,"DeadTreesPercent":null,"InclinedTreesPercent":"אין","BrokenTreesPercent":"אין","BrurntTreesPercent":"אין","TreeHarmIndex":"אין","DegenerationIndex":"גבוה (66%-33%)","VitalForest_desc":"גזעים דקים ביחס לגובה - גבוה (66%-33%), התייבשות החלק העליון בכותרת - מועט (10%-3%)","InvasiveSpecies_desc":"אזדרכת מצויה - מוקד קטן, שיטה כחלחלה - מוקד בינוני, קיקיון מצוי - מוקד בינוני","NaturalValues":"אין","NaturalValuesOther":null,"RoadSidesConditions":"\u003cNull\u003e","RoadSidesConditionsOther":null,"LimitedAccessibilityType":"אין","LimitedAccessibilityTypeOther":null,"ForestHazards":"פסולת_ביניין,אשפת_מטיילים","ForestHazardsOther":null,"GeneralImpression":null,"Comments":null},"geometry":{"rings":[[[34.958517049000079,32.110291306000079],[34.958464290000052,32.110285034000071],[34.958347680000031,32.110304488000054],[34.958224722000068,32.11035894500003],[34.958060204000049,32.110431807000055],[34.957795447000024,32.110632501000055],[34.957567932000075,32.110774087000038],[34.957338993000064,32.110913556000071],[34.957327915000064,32.110920306000025],[34.957333604000041,32.110950775000049],[34.957351924000079,32.11096393300005],[34.95736256400005,32.110971574000075],[34.957372101000033,32.110978424000052],[34.957374487000038,32.110990568000034],[34.957377253000061,32.111004645000037],[34.957382434000067,32.111031010000033],[34.957383590000063,32.111036891000026],[34.957375089000038,32.111045639000054],[34.957362422000074,32.111058697000033],[34.957312456000068,32.111129615000038],[34.957305034000058,32.111139293000065],[34.957243309000035,32.11119414500007],[34.957183820000068,32.111252595000053],[34.95717004200003,32.111266133000072],[34.957163011000034,32.111273391000054],[34.957148999000026,32.111296817000039],[34.957164740000053,32.111344529000064],[34.957303313000068,32.111764556000026],[34.957331562000036,32.111850179000044],[34.957342698000048,32.111895491000041],[34.957359337000071,32.111963206000041],[34.957404431000043,32.112118648000035],[34.95748095600004,32.112107237000032],[34.957623996000052,32.112043817000028],[34.957672598000045,32.112005608000061],[34.957773588000066,32.111940778000076],[34.957795932000067,32.111926421000078],[34.957842504000041,32.111877962000051],[34.95786606300004,32.111847044000058],[34.957890557000042,32.111814317000039],[34.957901452000044,32.111799759000064],[34.957957065000073,32.111731832000032],[34.958035381000059,32.111678847000064],[34.958113774000026,32.111615098000073],[34.958232384000041,32.111536790000059],[34.958239237000043,32.11153226600004],[34.958285174000025,32.111491133000072],[34.958319671000027,32.111479164000059],[34.958396106000066,32.111438883000062],[34.958432803000051,32.111421284000073],[34.958441145000052,32.111413997000056],[34.958453857000052,32.111407146000033],[34.958459177000066,32.111404295000057],[34.958532508000076,32.111364992000063],[34.958648991000075,32.111302564000027],[34.958810673000073,32.11121657800004],[34.958818203000078,32.111212574000035],[34.958861034000051,32.111188846000061],[34.958868678000044,32.111185764000027],[34.958875272000057,32.111183105000066],[34.958905878000053,32.111176405000037],[34.958903106000037,32.111171881000075],[34.958876903000032,32.111130651000053],[34.958846632000075,32.111110223000026],[34.958800324000038,32.111043642000027],[34.958756902000061,32.111001283000064],[34.958750248000058,32.110994815000026],[34.958748507000053,32.110987339000076],[34.958743539000068,32.110965991000057],[34.958743368000057,32.110910319000027],[34.958731587000045,32.110879840000052],[34.95870319800008,32.110806403000026],[34.958699697000043,32.110797346000027],[34.958697441000027,32.11079151000007],[34.958694328000036,32.110785315000044],[34.958687721000047,32.110772792000034],[34.95863556900008,32.110673951000024],[34.958583512000075,32.110587106000025],[34.958577039000033,32.110537964000059],[34.958582944000057,32.110520171000076],[34.958592216000056,32.110492234000048],[34.958553064000057,32.110397072000069],[34.958527532000062,32.110335012000064],[34.95852066100008,32.110306365000042],[34.958517049000079,32.110291306000079]]]}}]
+}
