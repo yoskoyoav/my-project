@@ -75,7 +75,9 @@ def short_reason(err):
     """סיבת הכשל בלי נתיבים. copytree מחזיר שגיאה נפרדת לכל קובץ ב-GDB."""
     if isinstance(err, shutil.Error) and err.args and isinstance(err.args[0], list):
         files = err.args[0]
-        return f"{len(files)} קבצים נכשלו: {files[0][2]}"
+        # הודעת מערכת יכולה להסתיים בנתיב: "Permission denied: 'D:\\...'"
+        reason = str(files[0][2]).split(": '")[0]
+        return f"{len(files)} קבצים נכשלו: {reason}"
     return getattr(err, "strerror", None) or str(err)
 
 
@@ -223,8 +225,12 @@ def export_forests(gdbs, root, out_dir):
         try:
             layer_name, data, warnings = convert_gdb(gdb)
             results.setdefault(layer_name.lower(), []).append((label, layer_name, data, warnings))
-        except (ForestError, RuntimeError, OSError) as err:
-            fail(label, getattr(err, "layer_name", None), str(err))
+        except ForestError as err:
+            fail(label, err.layer_name, str(err))
+            arcpy.AddWarning(f"✗ {label}: {err}")
+        except (RuntimeError, OSError) as err:
+            # הודעות של ArcGIS כוללות נתיבים ושם משתמש, והדוח עשוי להתפרסם בריפו ציבורי.
+            fail(label, None, "שגיאה בקריאת ה-GDB. הפרטים מופיעים בחלון הכלי.")
             arcpy.AddWarning(f"✗ {label}: {err}")
         arcpy.SetProgressorPosition()
     arcpy.ResetProgressor()
