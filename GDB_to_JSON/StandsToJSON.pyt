@@ -2,11 +2,12 @@
 """
 StandsToJSON.pyt - המרת שכבות העומדים מתוך תיקיית OneDrive ל-JSON לאפליקציית התובנות
 =====================================================================================
-קלט : תיקייה מסונכרנת של OneDrive (או כל תיקייה אחרת) שיש בה קובצי GDB, בכל עומק.
+קלט : תיקייה מסונכרנת של OneDrive (או כל תיקייה אחרת) שיש בה קובצי GDB, בכל עומק:
+      תיקיות .gdb או קובצי .gdb.zip.
 פלט : לכל יער קובץ JSON אחד, בשם שכבת העומדים (למשל stands_1112_fnl.json).
 
 לכל GDB:
-  1. מעתיקים אותו לתיקייה זמנית. ההעתקה מורידה קבצים שנמצאים רק בענן, ומונעת
+  1. מעתיקים (או פורסים מ-ZIP) אותו לתיקייה זמנית. ההעתקה מורידה קבצים שנמצאים רק בענן, ומונעת
      מ-ArcGIS ליצור קובצי נעילה בתוך OneDrive. קובצי המקור נקראים בלבד.
   2. מאתרים את שכבת העומדים לפי שמה: stands_<מספר יער>_fnl, ואם אין כזו -
      stands_<מספר יער>. גם שכבות בתוך Feature Dataset נמצאות.
@@ -19,6 +20,7 @@ import os
 import re
 import shutil
 import tempfile
+import zipfile
 import arcpy
 
 LAYER_NAME = re.compile(r"^stands_(\d{4})(_fnl)?$", re.IGNORECASE)
@@ -49,11 +51,12 @@ def is_blank(value):
 
 
 def find_gdbs(root):
-    """כל תיקיות ה-GDB שמתחת ל-root (או root עצמו), בלי להיכנס לתוכן."""
+    """כל תיקיות ה-gdb. וקובצי ה-gdb.zip. שמתחת ל-root (או root עצמו)."""
     if root.lower().endswith(".gdb"):
         return [root]
     found = []
-    for folder, subfolders, _ in os.walk(root):
+    for folder, subfolders, files in os.walk(root):
+        found += [os.path.join(folder, f) for f in files if f.lower().endswith(".gdb.zip")]
         found += [os.path.join(folder, d) for d in subfolders if d.lower().endswith(".gdb")]
         subfolders[:] = [d for d in subfolders if not d.lower().endswith(".gdb")]
     return sorted(found)
@@ -63,13 +66,27 @@ def gdb_label(gdb, root):
     return os.path.basename(gdb) if gdb == root else os.path.relpath(gdb, root)
 
 
+def unzip_gdb(zip_path, temp_dir):
+    """פורס ZIP ומחזיר את ה-GDB שבתוכו, גם אם קובצי ה-GDB נמצאים ישירות בשורש ה-ZIP."""
+    target = os.path.join(temp_dir, "unzipped")
+    with zipfile.ZipFile(zip_path) as archive:
+        archive.extractall(target, [n for n in archive.namelist() if not n.lower().endswith(".lock")])
+    gdbs = find_gdbs(target)
+    if len(gdbs) == 1:
+        return gdbs[0]
+    if not gdbs and any(f.lower().endswith(".gdbtable") for f in os.listdir(target)):
+        return shutil.move(target, os.path.join(temp_dir, "source.gdb"))
+    raise ForestError(f"קובץ ה-ZIP צריך להכיל GDB אחד, ונמצאו בו {len(gdbs)}.")
+
+
 def copy_gdb(gdb, temp_dir):
-    target = os.path.join(temp_dir, "source.gdb")
     try:
-        shutil.copytree(gdb, target, ignore=shutil.ignore_patterns("*.lock"))
-    except (OSError, shutil.Error) as err:
-        raise ForestError(f"לא ניתן להעתיק את ה-GDB. ודא ש-OneDrive פועל ושהסנכרון הסתיים. ({err})")
-    return target
+        if gdb.lower().endswith(".zip"):
+            return unzip_gdb(gdb, temp_dir)
+        return shutil.copytree(gdb, os.path.join(temp_dir, "source.gdb"),
+                               ignore=shutil.ignore_patterns("*.lock"))
+    except (OSError, shutil.Error, zipfile.BadZipFile) as err:
+        raise ForestError(f"לא ניתן לקרוא את הקובץ. ודא ש-OneDrive פועל ושהסנכרון הסתיים. ({err})")
 
 
 def find_stands_layer(gdb):
