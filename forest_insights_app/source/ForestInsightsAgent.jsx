@@ -1010,7 +1010,7 @@ export default function ForestInsightsAgent() {
         {jsonData && (
           <>
             <FileInfoCard />
-            <ForestWarnings key={selectedPath} warnings={jsonData.warnings} />
+            <ForestWarnings warnings={jsonData.warnings} />
 
             {/* Merged step 2+3: insights with their charts, main view */}
             <div className="bg-white rounded-xl shadow-lg p-6 mb-6">

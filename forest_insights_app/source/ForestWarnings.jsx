@@ -11,8 +11,8 @@ export function ForestWarnings({ warnings }) {
         בעיות בנתונים שעשויות להשפיע על התובנות
       </h2>
       <ul className="space-y-2">
-        {warnings.map((w, i) => (
-          <li key={i}>
+        {warnings.map((w) => (
+          <li key={`${w.message} ${w.objectIds}`}>
             <p className="break-words">{w.message}</p>
             {w.objectIds?.length > 0 && (
               <details className="mt-1 text-xs text-amber-800">
