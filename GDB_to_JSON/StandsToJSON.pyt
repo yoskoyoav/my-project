@@ -12,9 +12,10 @@ StandsToJSON.pyt - המרת שכבות העומדים מתוך תיקיית OneD
   2. מאתרים את שכבת העומדים לפי שמה: stands_<מספר יער>_fnl, ואם אין כזו -
      stands_<מספר יער>. גם שכבות בתוך Feature Dataset נמצאות.
   3. כותבים רק את השדות שהאפליקציה קוראת, בלי הפוליגונים ובלי שמות עורכים.
-  4. מתריעים על נתונים שיטעו את האפליקציה: שדות חסרים, שטח חסר או שטח
-     (Dunam) שאינו תואם את הפוליגון. הנתונים עצמם אינם משתנים.
-  5. שומרים את ההתרעות של כל יער בקובץ שלו, תחת warnings, ואת כל ההתרעות
+  4. בעומד בלי שטח (Dunam) כותבים ל-JSON את שטח הפוליגון. ה-GDB עצמו אינו משתנה.
+  5. מתריעים על נתונים שיטעו את האפליקציה: שדות חסרים, שטח שהושלם או חסר,
+     ושטח (Dunam) שאינו תואם את הפוליגון.
+  6. שומרים את ההתרעות של כל יער בקובץ שלו, תחת warnings, ואת כל ההתרעות
      והשגיאות של ההרצה בקובץ conversion_report.json.
 """
 import json
@@ -33,6 +34,8 @@ INSIGHT_FIELDS = [
     "stringCoverType", "ForestVegForm", "ForestAgeComposition", "ActualAgeGroup",
     "GeneralDensity", "primary_VegForm", "primary_ForestLayer", "primary_LayerCover",
     "VitalForest_desc", "DegenerationIndex", "TreeHarmIndex", "InvasiveSpecies_desc",
+    # סוגי הפגיעה בעצים. BrurntTreesPercent מאוית כך בשכבת הסקר.
+    "DeadTreesPercent", "InclinedTreesPercent", "BrokenTreesPercent", "BrurntTreesPercent",
 ]
 OPTIONAL_FIELDS = ["EzorName"]
 # שם היער נמצא באחד מהשדות האלה, ולא תמיד ב-FOR_NAM.
@@ -157,7 +160,7 @@ def read_stands(layer, forest_no):
     name_fields = [f for f in NAME_FIELDS if f.lower() in actual]
     columns = ["OID@", "SHAPE@"] + [actual[f.lower()] for f in fields + name_fields]
 
-    stands, forest_names, no_area, area_gap = [], [], [], []
+    stands, forest_names, no_area, area_filled, area_gap = [], [], [], [], []
     with arcpy.da.SearchCursor(layer, columns) as cursor:
         for row in cursor:
             oid, shape = row[0], row[1]
@@ -166,7 +169,10 @@ def read_stands(layer, forest_no):
 
             dunam = values["Dunam"]
             polygon = shape.getArea("GEODESIC", "SQUAREMETERS") / 1000 if shape else 0
-            if not dunam:
+            if not dunam and polygon:
+                values["Dunam"] = round(polygon, 3)
+                area_filled.append(oid)
+            elif not dunam:
                 no_area.append(oid)
             elif abs(dunam - polygon) > max(AREA_GAP_DUNAM, AREA_GAP_RATIO * polygon):
                 area_gap.append(oid)
@@ -177,9 +183,13 @@ def read_stands(layer, forest_no):
 
     if not stands:
         raise ForestError("שכבת העומדים ריקה.")
+    if area_filled:
+        warnings.append(make_warning(
+            "area_from_polygon",
+            f"ל-{len(area_filled)} עומדים לא היה שטח (Dunam), והוא הושלם לפי הפוליגון.", area_filled))
     if no_area:
         warnings.append(make_warning(
-            "no_area", f"{len(no_area)} עומדים בלי שטח (Dunam), ולכן לא ייספרו.", no_area))
+            "no_area", f"{len(no_area)} עומדים בלי שטח (Dunam) ובלי פוליגון, ולכן לא ייספרו.", no_area))
     if area_gap:
         warnings.append(make_warning(
             "area_mismatch", f"ב-{len(area_gap)} עומדים השטח בשדה Dunam אינו תואם את הפוליגון.", area_gap))
